@@ -11,6 +11,7 @@ import {
   getLabs, getSimulationAttempt, getSimulationScenario, getSimulations, submitSimulation,
 } from '../services/lasakApi';
 import PracticeBrandCard from '../components/PracticeBrandCard';
+import { M01StrategyPanel, SimulationRegistryPanel } from './Increment23Panels';
 
 // Increment 5: simulations hub + generic (adaptive) simulator.
 // Each engine's scenario shape varies, so the builder renders whatever the
@@ -85,6 +86,8 @@ export function SimulationsHub() {
       {data.source !== 'demo' && (
         <PracticeBrandCard brand={topicLabs.brand} compact />
       )}
+
+      <M01StrategyPanel />
 
       {topicLabs.status === 'ready' && topicLabs.labs.length > 0 && (
         <section className="tw-mb-8" aria-label="Topic simulator labs">
@@ -177,6 +180,7 @@ export function SimulationsHub() {
           ))}
         </div>
       )}
+      <SimulationRegistryPanel />
     </AppShell>
   );
 }

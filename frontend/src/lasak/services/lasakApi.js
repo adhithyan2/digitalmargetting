@@ -1277,6 +1277,17 @@ export async function submitOptimisationChallenge(attemptId, decisions) {
   });
 }
 
+// Increment 23: message match, M01 strategy lab, registry honesty.
+export async function evaluateMessageMatch(body) {
+  return fetchJson('/lasak/simulations/message-match', { method: 'POST', body });
+}
+export async function evaluateM01Strategy(body) {
+  return fetchJson('/lasak/simulations/m01-strategy', { method: 'POST', body });
+}
+export async function getSimulationRegistry() {
+  return fetchJson('/lasak/simulation-registry');
+}
+
 // Boss --------------------------------------------------------------------------
 export async function getModuleBoss(moduleId) {
   try {

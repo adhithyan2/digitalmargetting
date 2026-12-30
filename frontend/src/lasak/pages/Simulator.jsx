@@ -19,6 +19,7 @@ import {
 import {
   BudgetScenarioPanel, OptimisationDiagnosisPanel, SearchTermsPanel,
 } from './GoogleAdsTeamPanels';
+import { MessageMatchPanel } from './Increment23Panels';
 
 // BarController/LineController are required with the generic <Chart>
 // component (react-chartjs-2 typed components register their own); without
@@ -628,6 +629,14 @@ function Builder({ data, initialMode }) {
           matchType: g.matchTypes[id] || 'phrase',
         })))}
         negativeKeywords={negatives}
+      />
+      <MessageMatchPanel
+        keywords={groups.flatMap((g) => g.keywordIds.map(
+          (id) => keywordById.get(String(id))?.text || id))}
+        headlines={headlines.map((id) => scenario.rsaHeadlines.find(
+          (h) => String(h.id) === String(id))?.text || id)}
+        objective={scenario.objectives.find(
+          (o) => String(o.id) === String(objective))?.label || objective}
       />
     </div>
   );
