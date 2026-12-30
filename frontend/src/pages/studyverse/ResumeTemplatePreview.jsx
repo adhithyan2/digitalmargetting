@@ -296,7 +296,7 @@ function TwoColumnTemplate({ data, fontFamily = 'Arial', fontSize = 11 }) {
           )}
         </div>
       </div>
-      <footer className="tc-footer">Built with PadiMate StudyVerse</footer>
+      <footer className="tc-footer">Built with LASAK EDU StudyVerse</footer>
     </div>
   );
 }
@@ -520,7 +520,7 @@ function ResumeTemplatePreview({ data, template = 'two-column', fontFamily = 'Ar
           <div className="sv-r-empty">Start filling in your details to see the live preview.</div>
         )}
       </div>
-      <footer className="sv-r-footer">Built with PadiMate StudyVerse</footer>
+      <footer className="sv-r-footer">Built with LASAK EDU StudyVerse</footer>
     </div>
   );
 }

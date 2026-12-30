@@ -1896,6 +1896,17 @@ export async function getAdminBackups() {
     };
   }
 }
+export async function getAdminPilotChecklist() {
+  try {
+    const payload = await fetchJson('/lasak/admin/pilot-checklist');
+    return { simulated: false, source: 'api', ...payload, checks: asArray(payload.checks) };
+  } catch (error) {
+    if (error?.reason !== 'no-auth-token') throw error;
+    return { simulated: true, source: 'demo', fallbackReason: fallbackReasonOf(error), checks: [], ready: false };
+  }
+}
+export const bulkVerifyModule = (moduleId, action = 'verify') =>
+  fetchJson(`/lasak/trainer/modules/${enc(moduleId)}/bulk-verify`, { method: 'POST', body: { action } });
 export const createAdminBackup = () => fetchJson('/lasak/admin/backup', { method: 'POST', body: {} });
 export const verifyAdminBackup = (filename) => fetchJson('/lasak/admin/backup/verify', {
   method: 'POST', body: { filename },
@@ -3543,3 +3554,15 @@ export const getBatches = () => fetchJson('/lasak/staff/batches');
 export const createBatch = (name) => fetchJson('/lasak/staff/batches', { method: 'POST', body: { name } });
 export const getLabDraft = (slug) => fetchJson(`/lasak/labs/${encodeURIComponent(slug)}/draft`);
 export const saveLabDraft = (slug, answers, difficulty) => fetchJson(`/lasak/labs/${encodeURIComponent(slug)}/draft`, { method: 'PUT', body: { answers, difficulty } });
+
+// Increment 18 Tools Hub: registry + per-student workspace state.
+export async function getTools() {
+  const payload = await fetchJson('/lasak/tools');
+  return { simulated: true, tools: asArray(payload.tools), phases: asArray(payload.phases), counts: payload.counts || {} };
+}
+export async function getToolState(toolKey) {
+  const payload = await fetchJson(`/lasak/tools/${enc(toolKey)}/state`);
+  return payload.state || null;
+}
+export const saveToolState = (toolKey, state) =>
+  fetchJson(`/lasak/tools/${enc(toolKey)}/state`, { method: 'PUT', body: { state } });

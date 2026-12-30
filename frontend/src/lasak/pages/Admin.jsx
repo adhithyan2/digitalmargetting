@@ -8,7 +8,7 @@ import {
 import {
   assignStaffToStudent, createAdminBackup, createAdminStaff, getAdminAuditLog, getAdminBackups,
   getAdminBadges, getAdminContent, getAdminCurriculum, getAdminOverview, getAdminReports,
-  getAdminSettings, getAdminStaff, getAdminStudents, getStoredRole, isAdminRole,
+  getAdminPilotChecklist, getAdminSettings, getAdminStaff, getAdminStudents, getStoredRole, isAdminRole,
   restoreAdminBackup, updateAdminBadge, updateAdminModule, updateAdminSettings,
   updateAdminTopic, verifyAdminBackup,
 } from '../services/lasakApi';
@@ -27,6 +27,7 @@ const TABS = [
   { key: 'settings', label: 'Settings', icon: 'bi-gear', load: getAdminSettings },
   { key: 'reports', label: 'Reports', icon: 'bi-bar-chart', load: getAdminReports },
   { key: 'audit', label: 'Audit log', icon: 'bi-list-check', load: getAdminAuditLog },
+  { key: 'pilot', label: 'Pilot checklist', icon: 'bi-clipboard-check', load: getAdminPilotChecklist },
   { key: 'backups', label: 'Backups', icon: 'bi-database-down', load: getAdminBackups },
 ];
 
@@ -759,6 +760,35 @@ function AdminTabContent({ tab, data, cache, busy, runMutation, reload, setNotic
               'Settings saved.',
               () => reload('settings'));
           }} />
+      </GlassCard>
+    );
+  }
+  if (tab === 'pilot') {
+    const tone = { pass: 'tw-text-success', warn: 'tw-text-gold', fail: 'tw-text-error' };
+    const icon = { pass: 'bi-check-circle', warn: 'bi-exclamation-triangle', fail: 'bi-x-circle' };
+    return (
+      <GlassCard aria-label="Pilot readiness checklist">
+        <h2 className="tw-font-display tw-text-xl tw-font-bold tw-mb-1">Pilot readiness</h2>
+        <p className="tw-text-sm tw-text-muted tw-mb-4">
+          Live server checks{data.generatedAt ? ` · ${new Date(data.generatedAt).toLocaleString()}` : ''}.
+          Warnings are honest gaps to close before real students, not errors.
+        </p>
+        {data.checks.length === 0 ? (
+          <EmptyState icon="bi-clipboard-check" title="No live checks" message="Sign in as admin against the live API to see pilot readiness." />
+        ) : (
+          <ul className="tw-grid tw-gap-3">
+            {data.checks.map((check) => (
+              <li key={check.key} className="tw-flex tw-gap-3 tw-rounded-lasak tw-border tw-border-solid tw-border-outlineVariant tw-p-4">
+                <i className={`bi ${icon[check.status] || icon.warn} ${tone[check.status] || tone.warn} tw-text-xl`} aria-hidden="true" />
+                <span>
+                  <span className="tw-font-semibold">{check.label}</span>
+                  <span className="tw-block tw-text-sm tw-text-muted">{check.detail}</span>
+                </span>
+                <Chip>{check.status}</Chip>
+              </li>
+            ))}
+          </ul>
+        )}
       </GlassCard>
     );
   }

@@ -37,6 +37,8 @@ const LasakAdmin = lazy(() => import('./lasak/pages/Admin'));
 const LasakTrainer = lazy(() => import('./lasak/pages/Trainer'));
 const LasakSimulations = lazy(() => import('./lasak/pages/Simulations').then((m) => ({ default: m.SimulationsHub })));
 const LasakTopicLab = lazy(() => import('./lasak/pages/TopicLab'));
+const LasakToolsHub = lazy(() => import('./lasak/pages/ToolsHub').then((m) => ({ default: m.ToolsHub })));
+const LasakToolWorkspace = lazy(() => import('./lasak/pages/ToolsHub').then((m) => ({ default: m.ToolWorkspace })));
 const LasakGenericSimulator = lazy(() => import('./lasak/pages/Simulations').then((m) => ({ default: m.GenericSimulator })));
 const LasakGenericResults = lazy(() => import('./lasak/pages/Simulations').then((m) => ({ default: m.GenericSimulationResults })));
 const LasakCapstone = lazy(() => import('./lasak/pages/Capstone').then((m) => ({ default: m.CapstoneWorkspace })));
@@ -144,6 +146,8 @@ function App() {
           <Route path="/lasak-admin" element={<ProtectedRoute><LasakAdmin /></ProtectedRoute>} />
           <Route path="/trainer" element={<ProtectedRoute><LasakTrainer /></ProtectedRoute>} />
           <Route path="/simulations" element={<ProtectedRoute><LasakSimulations /></ProtectedRoute>} />
+          <Route path="/tools" element={<ProtectedRoute><LasakToolsHub /></ProtectedRoute>} />
+          <Route path="/tools/:toolKey" element={<ProtectedRoute><LasakToolWorkspace /></ProtectedRoute>} />
           <Route path="/labs/:slug" element={<ProtectedRoute><LasakTopicLab /></ProtectedRoute>} />
           <Route path="/simulate/:slug" element={<ProtectedRoute><LasakGenericSimulator /></ProtectedRoute>} />
           <Route path="/simulate/:slug/results/:attemptId" element={<ProtectedRoute><LasakGenericResults /></ProtectedRoute>} />

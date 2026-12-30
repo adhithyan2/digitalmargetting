@@ -63,7 +63,7 @@ function ForgotPassword() {
           <div className="col-lg-4 d-flex align-items-center justify-content-center p-4">
             <div className="p-4 p-xl-5" style={{ width: 420, maxWidth: '100%', background: 'rgba(255,255,255,0.05)', backdropFilter: 'blur(20px)', borderRadius: 24, border: '1px solid rgba(255,255,255,0.1)', boxShadow: '0 25px 60px rgba(0,0,0,0.3)' }}>
               <div className="text-center mb-4">
-                <img src="/assets/padimate-logo.png" alt="PadiMate Logo" style={{ width: 56, height: 'auto', borderRadius: 14, objectFit: 'contain', margin: '0 auto 14px', display: 'block', boxShadow: '0 8px 24px rgba(79,70,229,0.3)' }} />
+                <img src="/assets/padimate-logo.png" alt="LASAK EDU logo" style={{ width: 56, height: 'auto', borderRadius: 14, objectFit: 'contain', margin: '0 auto 14px', display: 'block', boxShadow: '0 8px 24px rgba(79,70,229,0.3)' }} />
                 <h4 className="fw-bold text-white mb-1" style={{ fontSize: 22 }}>Forgot Password?</h4>
                 <p className="text-white-50 mb-0" style={{ fontSize: 14 }}>Enter your registered email and we will send you a reset link.</p>
               </div>

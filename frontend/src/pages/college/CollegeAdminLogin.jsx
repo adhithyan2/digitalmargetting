@@ -26,7 +26,7 @@ function CollegeAdminLogin() {
       setAuth(res.data.token, { ...res.data.admin, role: tokenRole }, true);
       navigate('/college-admin');
     } catch (err) {
-      setError(err.response?.data?.error || 'Cannot connect to the server. Please make sure PADIMATE backend is running, then try again.');
+      setError(err.response?.data?.error || 'Cannot connect to the server. Please make sure LASAK EDU backend is running, then try again.');
     } finally {
       setLoading(false);
     }

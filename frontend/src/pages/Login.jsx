@@ -37,7 +37,7 @@ function Login() {
       // No response at all usually means the backend server is not
       // running/reachable - say so instead of blaming the credentials.
       setError(err.response?.data?.error
-        || 'Cannot connect to the server. Please make sure PADIMATE backend is running, then try again.');
+        || 'Cannot connect to the server. Please make sure LASAK EDU backend is running, then try again.');
     } finally {
       setLoading(false);
     }
@@ -50,7 +50,7 @@ function Login() {
           <div className="col-lg-4 d-flex align-items-center justify-content-center p-4" style={{ animation: 'scaleIn 0.6s ease-out' }}>
             <div className="p-4 p-xl-5" style={{ width: 420, maxWidth: '100%', background: '#FFFFFF', borderRadius: 16, border: '1px solid #E2E8F0', boxShadow: '0 1px 3px rgba(15,23,42,0.06), 0 12px 32px rgba(15,23,42,0.06)' }}>
               <div className="text-center mb-4">
-                <img src="/assets/padimate-logo.png" alt="PadiMate Logo" style={{ width: 56, height: 'auto', borderRadius: 14, objectFit: 'contain', margin: '0 auto 14px', display: 'block', boxShadow: '0 4px 14px rgba(37,99,235,0.18)' }} />
+                <img src="/assets/padimate-logo.png" alt="LASAK EDU logo" style={{ width: 56, height: 'auto', borderRadius: 14, objectFit: 'contain', margin: '0 auto 14px', display: 'block', boxShadow: '0 4px 14px rgba(37,99,235,0.18)' }} />
                 <h4 className="fw-bold mb-1" style={{ fontSize: 22, color: '#0F172A' }}>Welcome Back</h4>
                 <p className="mb-0" style={{ fontSize: 14, color: '#64748B' }}>Sign in to continue your learning journey</p>
               </div>
@@ -105,7 +105,7 @@ function Login() {
               </form>
 
               <div className="text-center mt-4">
-                <span style={{ color: '#64748B', fontSize: 14 }}>New to Padimate? </span>
+                <span style={{ color: '#64748B', fontSize: 14 }}>New to LASAK EDU? </span>
                 <Link to="/register" style={{ color: '#2563EB', textDecoration: 'none', fontSize: 14 }}>
                   <strong>Create New Account</strong>
                 </Link>

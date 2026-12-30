@@ -145,6 +145,9 @@ def create_app(config_overrides=None):
     from routes.lasak_pilot import lasak_pilot_bp
     from routes.lasak_labs import lasak_labs_bp
     from routes.lasak_increment15 import lasak_increment15_bp
+    from routes.lasak_increment17 import lasak_increment17_bp
+    from routes.lasak_tools import lasak_tools_bp
+    import lasak_tools_models  # noqa: F401 (tool state table)
 
     app.register_blueprint(auth_bp, url_prefix='/api/auth')
     app.register_blueprint(student_bp, url_prefix='/api/student')
@@ -167,6 +170,8 @@ def create_app(config_overrides=None):
     app.register_blueprint(lasak_pilot_bp, url_prefix='/api/lasak')
     app.register_blueprint(lasak_labs_bp, url_prefix='/api/lasak')
     app.register_blueprint(lasak_increment15_bp, url_prefix='/api/lasak')
+    app.register_blueprint(lasak_increment17_bp, url_prefix='/api/lasak')
+    app.register_blueprint(lasak_tools_bp, url_prefix='/api/lasak')
 
     # Schema is managed by Alembic migrations (backend/migrations).
     # create_all + legacy additive ALTERs run ONLY when DB_AUTO_CREATE
@@ -282,7 +287,7 @@ def create_app(config_overrides=None):
         """Liveness: process is up. No DB/dependency checks, so a
         dependency outage does not cause restart loops."""
         return jsonify({'status': 'healthy',
-                        'message': 'PadiMate API is running'})
+                        'message': 'LASAK EDU API is running'})
 
     @app.route('/api/ready')
     def readiness_check():

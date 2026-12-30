@@ -467,7 +467,7 @@ function CollegeAdminDashboard() {
       }));
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'padimate-question-template.xlsx';
+      a.download = 'lasak-edu-question-template.xlsx';
       a.click();
       window.URL.revokeObjectURL(url);
     } catch (err) {
@@ -483,7 +483,7 @@ function CollegeAdminDashboard() {
       }));
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'padimate-programming-template.xlsx';
+      a.download = 'lasak-edu-programming-template.xlsx';
       a.click();
       window.URL.revokeObjectURL(url);
     } catch (err) {
@@ -979,7 +979,7 @@ function CollegeAdminDashboard() {
     <div style={{ background: '#f0f2f5', minHeight: '100vh' }}>
       <div style={{ background: 'linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%)', color: '#fff' }}>
         <div className="container py-3 d-flex align-items-center gap-3 flex-wrap">
-          <img src="/assets/padimate-logo.png" alt="PadiMate Logo" style={{ width: 40, height: 'auto', borderRadius: 10 }} />
+          <img src="/assets/padimate-logo.png" alt="LASAK EDU logo" style={{ width: 40, height: 'auto', borderRadius: 10 }} />
           <div className="flex-grow-1" style={{ minWidth: 180 }}>
             <div className="fw-bold" style={{ fontSize: 18 }}>College Admin Dashboard</div>
             <div style={{ fontSize: 12.5, color: 'rgba(255,255,255,0.65)' }}>{collegeName} · {user.email}</div>

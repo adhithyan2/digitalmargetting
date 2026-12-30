@@ -148,3 +148,17 @@ See also `docs/PRODUCTION_CHECKLIST.md` (platform blockers) and
       cohort via support channel.
 - [ ] Student data preserved through rollback (progress/XP exports
       taken before any restore that could drop rows).
+
+## Increment 17 pilot readiness
+- Admin → Pilot checklist tab (`GET /api/lasak/admin/pilot-checklist`):
+  live DB/storage/AI/SMTP/content-verified %/videos/backups/admin checks.
+- First admin: set `LASAK_ADMIN_EMAIL` + `LASAK_ADMIN_PASSWORD`
+  (≥8 chars) before `python seed_lasak.py`; created once, idempotent,
+  no default password. Remove the env vars after seeding.
+- Trainer bulk verify/publish per module (Trainer page buttons,
+  `POST /api/lasak/trainer/modules/<id>/bulk-verify`) with version
+  snapshots + audit log. Summary counts: `GET /trainer/progress`;
+  CSV/JSON pack: `GET /trainer/export?format=csv|json`.
+- Email: SMTP env enables password-reset mail; additionally set
+  `LASAK_EMAIL_NOTIFICATIONS=true` to email in-app notifications.
+  Without SMTP everything degrades gracefully (in-app only).

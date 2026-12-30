@@ -161,12 +161,12 @@ function NotesContent({ markdown }) {
 }
 
 const safeFilename = (value) => {
-  const cleaned = String(value || 'PadiMate Notes')
+  const cleaned = String(value || 'LASAK EDU Notes')
     .replace(/[\\/:*?"<>|]+/g, '-')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 80);
-  return cleaned || 'PadiMate Notes';
+  return cleaned || 'LASAK EDU Notes';
 };
 
 function NotesGenerator() {
@@ -317,12 +317,12 @@ function NotesGenerator() {
               style={{ background: '#fff', border: '1px solid #e5e7eb' }}
             >
               <div className="sv-notes-pdf-header">
-                <div className="sv-notes-pdf-brand">PadiMate • StudyVerse</div>
+                <div className="sv-notes-pdf-brand">LASAK EDU • StudyVerse</div>
                 <h1>{generatedTopic || topic}</h1>
                 <div className="sv-notes-pdf-length">{LENGTH_LABELS[generatedLength]}</div>
               </div>
               <NotesContent markdown={notes} />
-              <div className="sv-notes-pdf-footer">Generated with PadiMate StudyVerse</div>
+              <div className="sv-notes-pdf-footer">Generated with LASAK EDU StudyVerse</div>
             </div>
           )}
           {!notes && !loading && <p className="text-center py-5 mb-0" style={{ color: '#9ca3af', fontSize: 13 }}>Your notes will appear here.</p>}

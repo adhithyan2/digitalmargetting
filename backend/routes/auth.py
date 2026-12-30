@@ -187,29 +187,18 @@ def forgot_password():
 
     frontend_base = os.getenv('FRONTEND_BASE_URL', 'http://localhost:5173')
     reset_link = f"{frontend_base}/forgot-password?token={token}"
+    from lasak_email import send_email, smtp_configured
     smtp_host = os.getenv('SMTP_HOST', '')
-    if smtp_host:
-        try:
-            import smtplib
-            from email.message import EmailMessage
-            smtp_port = int(os.getenv('SMTP_PORT', '587'))
-            msg = EmailMessage()
-            msg['Subject'] = 'Padimate password reset'
-            msg['From'] = os.getenv('SMTP_FROM', 'no-reply@padimate.local')
-            msg['To'] = student.email
-            msg.set_content(
-                f"Hello {student.name},\n\n"
-                f"Use this link within 1 hour to reset your Padimate password:\n{reset_link}\n\n"
-                f"If you did not request this, ignore this email.")
-            with smtplib.SMTP(smtp_host, smtp_port, timeout=20) as server:
-                smtp_user = os.getenv('SMTP_USERNAME', '')
-                smtp_pass = os.getenv('SMTP_PASSWORD', '')
-                if smtp_user:
-                    server.starttls()
-                    server.login(smtp_user, smtp_pass)
-                server.send_message(msg)
-        except Exception as exc:
-            print(f'[auth] reset email failed for {email}: {exc}', flush=True)
+    if smtp_configured():
+        result = send_email(
+            student.email, 'LASAK EDU password reset',
+            f"Hello {student.name},\n\n"
+            f"Use this link within 1 hour to reset your LASAK EDU "
+            f"password:\n{reset_link}\n\n"
+            f"If you did not request this, ignore this email.")
+        if not result['sent']:
+            print(f"[auth] reset email failed: {result.get('reason')}",
+                  flush=True)
     else:
         print(f'[auth] password reset link for {email}: {reset_link}', flush=True)
 

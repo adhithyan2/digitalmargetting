@@ -105,7 +105,7 @@ function Settings() {
                     <i className="bi bi-shield-check" style={{ color: '#4F46E5' }}></i>
                     <span className="fw-semibold" style={{ fontSize: 13 }}>Saved locally</span>
                   </div>
-                  <div style={{ fontSize: 12, color: '#6b7280' }}>Your choices are saved instantly under <code>padimate_prefs</code>.</div>
+                  <div style={{ fontSize: 12, color: '#6b7280' }}>Your choices are saved instantly on this device.</div>
                 </div>
               </div>
             </div>

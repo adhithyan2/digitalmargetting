@@ -712,7 +712,7 @@ function ChatTutor() {
             <div style={{ width: 28, height: 28, borderRadius: 7, background: 'linear-gradient(135deg, #667eea, #764ba2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
               <i className="bi bi-robot text-white" style={{ fontSize: 14 }}></i>
             </div>
-            <div style={{ fontSize: 13.5, fontWeight: 700, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>PadiMate AI Tutor</div>
+            <div style={{ fontSize: 13.5, fontWeight: 700, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>LASAK EDU AI Tutor</div>
             <button onClick={() => { if (isMobile) setMobileOpen(false); else setSidebarOpen(false); }} title="Close sidebar"
               style={{ background: 'transparent', border: 'none', color: C.muted, cursor: 'pointer', fontSize: 15, padding: 4 }}>
               <i className="bi bi-layout-sidebar-inset-reverse"></i>

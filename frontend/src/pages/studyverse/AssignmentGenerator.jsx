@@ -298,14 +298,14 @@ function AssignmentGenerator() {
                   style={{ background: '#fff', border: '1px solid #e5e7eb', fontFamily: fontStyleValue.fontFamily }}
                 >
                   <div className="sv-notes-pdf-header">
-                    <div className="sv-notes-pdf-brand">PadiMate • StudyVerse</div>
+                    <div className="sv-notes-pdf-brand">LASAK EDU • StudyVerse</div>
                     <h1 style={{ fontFamily: fontStyleValue.fontFamily }}>{generatedTopic || topic}</h1>
                     <div className="sv-notes-pdf-length">{length} • {language}</div>
                   </div>
                   <div className="sv-notes-pdf-body" style={{ whiteSpace: 'pre-wrap', lineHeight: 1.7, fontSize: 14, color: '#374151', fontFamily: fontStyleValue.fontFamily }}>
                     {assignment}
                   </div>
-                  <div className="sv-notes-pdf-footer">Built with PadiMate StudyVerse</div>
+                  <div className="sv-notes-pdf-footer">Built with LASAK EDU StudyVerse</div>
                 </div>
               )}
               {!assignment && !loading && <p className="text-center py-5 mb-0" style={{ color: '#9ca3af', fontSize: 13 }}>Your assignment will appear here.</p>}

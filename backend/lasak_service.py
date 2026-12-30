@@ -152,6 +152,8 @@ def seed_lasak(demo_student_email=None):
         'badges': LasakBadge.query.count(),
     }
     result.update(activity_counts)
+    from lasak_admin_bootstrap import ensure_first_admin
+    result['admin_bootstrap'] = ensure_first_admin()
     if demo_student_email:
         result['demo'] = _seed_demo_progress(demo_student_email, course)
     return result
@@ -298,6 +300,15 @@ def notify_student(student_id, title, message, kind='general'):
     db.session.add(Notification(student_id=student_id, title=title,
                                 message=message,
                                 notification_type=kind))
+    # Optional email copy (SMTP + LASAK_EMAIL_NOTIFICATIONS only;
+    # never raises, in-app notification is the source of truth).
+    try:
+        from lasak_email import email_student_notification
+        student = Student.query.get(student_id)
+        if student:
+            email_student_notification(student, title, message)
+    except Exception:
+        pass
 
 
 def level_for_xp(xp):

@@ -8,7 +8,7 @@ import {
 import { VideoEditForm } from '../components/VideoPlayer';
 import {
   TRAINER_ACTIONS, TRAINER_EDITABLE_KEYS, TRAINER_STATUSES, TRAINER_TYPES,
-  createTrainerAssignment, deleteTrainerAssignment, exportTrainerPack,
+  bulkVerifyModule, createTrainerAssignment, deleteTrainerAssignment, exportTrainerPack,
   getLessonVideo, getStoredRole, getTrainerAssignments,
   getTrainerItemVersions, getTrainerProgress, getTrainerQueue, importTrainerPack,
   isAdminRole, isTrainerRole, trainerItemAction, updateTrainerItem,
@@ -47,7 +47,7 @@ const formatWhen = (when) => {
     : date.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 };
 
-function ProgressDashboard({ progress, loading, error, onRetry }) {
+function ProgressDashboard({ progress, loading, error, onRetry, simulated, onBulk }) {
   if (loading) return <LoadingSkeleton rows={1} label="Loading verification progress" />;
   if (error) {
     return (
@@ -114,6 +114,20 @@ function ProgressDashboard({ progress, loading, error, onRetry }) {
                 m.published != null ? `${m.published} published` : null,
               ].filter(Boolean).join(' · ') || 'Counts not reported.'}
             </p>
+            {!simulated && onBulk && (m.draft > 0 || m.verified > 0) && (
+              <p className="tw-flex tw-gap-2 tw-mt-3">
+                {m.draft > 0 && (
+                  <Button variant="ghost" onClick={() => onBulk(m, 'verify')}>
+                    Bulk verify {m.draft} draft
+                  </Button>
+                )}
+                {m.verified > 0 && (
+                  <Button variant="ghost" onClick={() => onBulk(m, 'publish')}>
+                    Bulk publish {m.verified} verified
+                  </Button>
+                )}
+              </p>
+            )}
           </li>
         ))}
       </ul>
@@ -729,6 +743,18 @@ export default function Trainer() {
 
   const refreshAll = useCallback(() => { loadProgress(); loadQueue(); }, [loadProgress, loadQueue]);
 
+  const bulkModule = async (module, action) => {
+    const count = action === 'verify' ? module.draft : module.verified;
+    if (!window.confirm(`Bulk ${action} ${count} item(s) in ${module.title}? This records an audit entry.`)) return;
+    try {
+      const result = await bulkVerifyModule(module.moduleId ?? module.id, action);
+      setNotice({ tone: 'success', message: `Bulk ${action}: ${result.totalChanged} item(s) updated in ${module.title}.` });
+      refreshAll();
+    } catch (error) {
+      setNotice({ tone: 'error', message: `Bulk ${action} failed: ${error?.message || 'something went wrong.'}` });
+    }
+  };
+
   const applyFilters = (event) => {
     event.preventDefault();
     setPage(1);
@@ -896,7 +922,7 @@ export default function Trainer() {
         <h2 className="tw-font-display tw-text-xl tw-font-bold tw-mb-4">Verification Progress</h2>
         <ProgressDashboard progress={progressState.data}
           loading={progressState.status === 'loading'}
-          error={progressState.error} onRetry={loadProgress} />
+          error={progressState.error} onRetry={loadProgress} simulated={simulated} onBulk={bulkModule} />
       </GlassCard>
 
       <GlassCard aria-label="Verification queue" className="tw-mb-4">
