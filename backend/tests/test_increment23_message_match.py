@@ -83,7 +83,8 @@ def test_registry_honesty_counts_and_statuses():
     s = reg['summary']
     assert s['topicLabs'] == 65
     assert s['tools'] == 31
-    assert s['moduleSimulations'] >= 8
+    assert s['moduleSimulations'] >= 6
+    assert s['teamPorts'] == 5
     assert s['playable'] + s['draft'] == s['total'] == len(reg['entries'])
     assert all(e['status'] in ('playable', 'draft')
                and e['contentStatus'] == 'draft'

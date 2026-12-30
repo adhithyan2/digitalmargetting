@@ -215,10 +215,11 @@ export function SimulationRegistryPanel() {
             <Chip>{data.summary.moduleSimulations} module sims</Chip>
             <Chip>{data.summary.topicLabs} topic labs</Chip>
             <Chip>{data.summary.tools} tools</Chip>
+            <Chip>{data.summary.teamPorts} team practices</Chip>
           </p>
           <div className="tw-flex tw-flex-wrap tw-gap-1.5 tw-mb-3">
             {[['all', 'All'], ['module-simulation', 'Module sims'],
-              ['topic-lab', 'Topic labs'], ['tool', 'Tools'],
+              ['topic-lab', 'Topic labs'], ['tool', 'Tools'], ['team-port', 'Team practices'],
               ['draft', 'Draft only']].map(([key, label]) => (
               <button key={key} type="button" onClick={() => setFilter(key)}
                 className={`tw-px-3 tw-py-1.5 tw-rounded-full tw-text-xs tw-font-semibold tw-border tw-border-solid ${filter === key ? 'tw-bg-primaryContainer tw-text-white tw-border-primary' : 'tw-bg-container tw-text-muted tw-border-outlineVariant'}`}>

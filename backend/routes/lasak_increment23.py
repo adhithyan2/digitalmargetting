@@ -67,22 +67,25 @@ def build_simulation_registry():
             'contentStatus': 'draft',
             'note': 'Deterministic simulated metrics.',
         })
-    entries.append({
-        'key': 'm01-strategy-lab',
-        'name': 'Module 01 Business Strategy Lab (10 stages)',
-        'kind': 'module-simulation', 'moduleNumber': 1,
-        'href': '/simulations#m01-strategy', 'status': 'playable',
-        'contentStatus': 'draft',
-        'note': 'Audience, offer, channels, budget and KPI stages.',
-    })
-    entries.append({
-        'key': 'message-match-checker',
-        'name': 'Landing Page Message-Match Checker',
-        'kind': 'module-simulation', 'moduleNumber': 2,
-        'href': '/simulate/google-ads', 'status': 'playable',
-        'contentStatus': 'draft',
-        'note': 'Ad keywords/headlines vs landing headline/offer/CTA.',
-    })
+    # Increment 24: team-port practices get their own kind + dedicated
+    # practice routes so the Simulator Explore hub can open each alone.
+    for key, name, module, note in [
+        ('budget-calculator', 'Budget Scenario Calculator', 6,
+         'Conservative/expected/optimistic outcomes, break-even CPA/ROAS.'),
+        ('optimisation-challenge', 'Optimisation Challenge', 6,
+         'Diagnose a Google Ads run, fix with reasons, re-simulate.'),
+        ('search-terms', 'Search Terms Preview', 6,
+         'Which fictional searches your keywords match or block.'),
+        ('m01-strategy-lab', 'Module 01 Business Strategy Lab (10 stages)', 1,
+         'Audience, offer, channels, budget and KPI stages.'),
+        ('message-match-checker', 'Landing Page Message-Match Checker', 2,
+         'Ad keywords/headlines vs landing headline/offer/CTA.'),
+    ]:
+        entries.append({
+            'key': key, 'name': name, 'kind': 'team-port',
+            'moduleNumber': module, 'href': f'/simulators/practice/{key}',
+            'status': 'playable', 'contentStatus': 'draft', 'note': note,
+        })
     for lab in _load_lab_definitions():
         entries.append({
             'key': lab['slug'], 'name': lab['title'],
@@ -119,7 +122,16 @@ def build_simulation_registry():
             1 for e in entries if e['kind'] == 'module-simulation'),
         'topicLabs': sum(1 for e in entries if e['kind'] == 'topic-lab'),
         'tools': sum(1 for e in entries if e['kind'] == 'tool'),
+        'teamPorts': sum(1 for e in entries if e['kind'] == 'team-port'),
     }
+    # Explore-hub metadata: phase + difficulty derived from module.
+    for e in entries:
+        m = e.get('moduleNumber')
+        e['phase'] = (None if m is None else 1 if m <= 9 else 2 if m <= 11
+                      else 3 if m <= 17 else 4)
+        e['difficulty'] = ('Beginner' if e['kind'] in ('tool', 'team-port')
+                           or (m or 99) <= 5 else
+                           'Intermediate' if (m or 99) <= 11 else 'Advanced')
     return {'simulated': True, 'summary': summary, 'entries': entries,
             'note': 'Playable = usable now with simulated data. All '
                     'course/lab content is draft pending trainer '

@@ -12,7 +12,7 @@ const NAV = [
   { to: '/map', label: 'World Map', icon: 'bi-map' },
   { to: '/search', label: 'Search', icon: 'bi-search' },
   { to: '/assignments', label: 'Assignments', icon: 'bi-journal-check' },
-  { to: '/simulations', label: 'Simulations', icon: 'bi-joystick' },
+  { to: '/simulators', label: 'Simulators', icon: 'bi-joystick' },
   { to: '/tools', label: 'Tools Hub', icon: 'bi-tools' },
   { to: '/capstone', label: 'Capstone', icon: 'bi-kanban' },
   { to: '/certificates', label: 'Certificates', icon: 'bi-award' },
