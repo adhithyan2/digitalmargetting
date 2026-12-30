@@ -395,9 +395,11 @@ def _tutor_storage():
     """Storage for tutor images: local generated_images dir by
     default (existing files keep working), S3-compatible when
     STORAGE_BACKEND=s3. See storage.py."""
+    from lasak_storage import s3_client_override
     from storage import get_storage
     return get_storage(current_app.config,
                        local_base=_tutor_images_dir(),
+                       client=s3_client_override(),
                        prefix='tutor-images'
                        if str(current_app.config.get(
                            'STORAGE_BACKEND', 'local')).lower() == 's3'
@@ -504,8 +506,11 @@ def _generate_and_save_image(student_id, session_id, prompt):
     if resp is None:
         raise RuntimeError(f'image service unavailable ({last_exc})')
     filename = f"img_{student_id}_{_uuid.uuid4().hex}.jpg"
-    with open(os.path.join(_tutor_images_dir(), filename), 'wb') as fh:
-        fh.write(resp.content)
+    # Via storage.py (Increment 9): local generated_images dir by
+    # default, S3-compatible when STORAGE_BACKEND=s3, so generated
+    # images survive ephemeral-disk restarts when S3 is configured.
+    _tutor_storage().put(filename, resp.content,
+                         content_type='image/jpeg')
     row = GeneratedImage(student_id=student_id, session_id=session_id,
                          prompt=prompt, filename=filename)
     db.session.add(row)
@@ -587,11 +592,17 @@ def _apply_image_edit(src_filename, instruction, student_id, session_id):
     import re
     import uuid as _uuid
     from PIL import Image, ImageEnhance, ImageFilter, ImageOps
-    src_path = os.path.join(_tutor_images_dir(), os.path.basename(src_filename))
-    if not os.path.isfile(src_path):
-        return None
+    src_name = os.path.basename(src_filename)
+    try:
+        src_bytes = _tutor_storage().get(src_name)
+    except Exception:
+        src_path = os.path.join(_tutor_images_dir(), src_name)
+        if not os.path.isfile(src_path):
+            return None
+        with open(src_path, 'rb') as fh:
+            src_bytes = fh.read()
     text = (instruction or '').lower()
-    img = Image.open(src_path).convert('RGB')
+    img = Image.open(io.BytesIO(src_bytes)).convert('RGB')
     applied = True
     out_ext = 'jpg'
 
@@ -677,8 +688,12 @@ def _apply_image_edit(src_filename, instruction, student_id, session_id):
     if not applied:
         return None
     filename = f"edit_{student_id}_{_uuid.uuid4().hex}.{out_ext}"
-    img.save(os.path.join(_tutor_images_dir(), filename),
-             format='PNG' if out_ext == 'png' else 'JPEG', quality=92)
+    buf = io.BytesIO()
+    img.save(buf, format='PNG' if out_ext == 'png' else 'JPEG',
+             quality=92)
+    _tutor_storage().put(
+        filename, buf.getvalue(),
+        content_type='image/png' if out_ext == 'png' else 'image/jpeg')
     row = GeneratedImage(student_id=student_id, session_id=session_id,
                          prompt=instruction, filename=filename)
     db.session.add(row)
@@ -858,8 +873,8 @@ def serve_tutor_image(filename):
     try:
         data = _tutor_storage().get(filename)
     except Exception:
-        # Local fallback: generated/edited images are written to the
-        # local dir even when uploads go to S3 (see SECURITY.md).
+        # Local fallback for images written before Increment 9
+        # routed generated/edited images through storage too.
         path = os.path.join(_tutor_images_dir(), filename)
         if not os.path.isfile(path):
             return jsonify({'error': 'Image not found'}), 404

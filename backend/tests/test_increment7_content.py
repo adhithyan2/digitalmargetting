@@ -6,6 +6,8 @@ seed idempotency, and level/badge XP tuning.
 """
 import pytest
 
+from conftest import isolated_test_database_uri
+
 
 @pytest.fixture(scope='module')
 def inc7_app(tmp_path_factory):
@@ -26,7 +28,8 @@ def inc7_app(tmp_path_factory):
     app = Flask(__name__)
     app.config.update(
         TESTING=True,
-        SQLALCHEMY_DATABASE_URI=f'sqlite:///{tmp}/inc7.db',
+        SQLALCHEMY_DATABASE_URI=isolated_test_database_uri(
+            'inc7content', f'sqlite:///{tmp}/inc7.db'),
         SQLALCHEMY_TRACK_MODIFICATIONS=False,
         SECRET_KEY='test-only', JWT_SECRET_KEY='test-only-jwt')
     db.init_app(app)

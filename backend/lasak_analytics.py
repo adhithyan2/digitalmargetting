@@ -13,12 +13,10 @@ Privacy: event types are allowlisted, metadata keys that look like PII
 (email/name/phone/password/token/...) are stripped recursively, string
 values are truncated, and no request bodies/headers are ever recorded.
 
-Coordinator wiring (app.py, not done here):
-    from lasak_analytics import init_error_tracking, record_event
-    init_error_tracking(app)          # after configure_logging(app)
-    # at completion points, AFTER the main transaction commits:
-    record_event(student.id, 'lesson_completed', 'lesson', lesson.id,
-                 {'module_id': module.id, 'topic_id': topic.id})
+Server hooks wired (Increment 9): lesson/module/activity completion,
+simulation completion (Google Ads + P1 sims), assignment submitted/
+approved, capstone submitted/approved, certificate issued. Call
+:func:`record_event_safe` AFTER the main transaction commits.
 """
 import json
 import logging
@@ -36,7 +34,8 @@ logger = logging.getLogger(__name__)
 ALLOWED_EVENT_TYPES = frozenset({
     'lesson_completed', 'activity_completed', 'simulation_completed',
     'assignment_submitted', 'assignment_approved', 'module_completed',
-    'capstone_submitted', 'certificate_issued', 'video_completed',
+    'capstone_submitted', 'capstone_approved',
+    'certificate_issued', 'video_completed',
     'tutor_used',
 })
 # Only these may be emitted by the frontend; everything else is
@@ -162,6 +161,21 @@ def record_event(student_id, event_type, entity_type=None, entity_id=None,
         return False
 
 
+def record_event_safe(student_id, event_type, entity_type=None,
+                      entity_id=None, metadata=None):
+    """record_event that also swallows import/wiring errors.
+
+    Route handlers call this after committing; analytics must never
+    turn a successful student action into a 500.
+    """
+    try:
+        return record_event(student_id, event_type, entity_type,
+                            entity_id, metadata)
+    except Exception:
+        logger.exception('analytics: record_event_safe failed (ignored)')
+        return False
+
+
 def _parse_dt(value, *, end_of_day=False):
     """Parse ISO date/datetime param; None when absent. ValueError if bad."""
     if value is None or str(value).strip() == '':
@@ -245,14 +259,21 @@ def funnel_stats(date_from=None, date_to=None, now=None):
                                  else _loads(meta))
         if module_key is not None and event_type in (
                 'lesson_completed', 'activity_completed',
-                'module_completed'):
+                'module_completed', 'simulation_completed',
+                'assignment_submitted', 'assignment_approved'):
             bucket = modules.setdefault(module_key, {
                 'moduleId': module_key, 'lessonCompleted': 0,
                 'activityCompleted': 0, 'moduleCompleted': 0,
+                'simulationCompleted': 0, 'assignmentSubmitted': 0,
+                'assignmentApproved': 0,
                 '_students': set()})
             field = {'lesson_completed': 'lessonCompleted',
                      'activity_completed': 'activityCompleted',
-                     'module_completed': 'moduleCompleted'}[event_type]
+                     'module_completed': 'moduleCompleted',
+                     'simulation_completed': 'simulationCompleted',
+                     'assignment_submitted': 'assignmentSubmitted',
+                     'assignment_approved': 'assignmentApproved',
+                     }[event_type]
             bucket[field] += 1
             bucket['_students'].add(sid)
     module_funnel = []
@@ -286,6 +307,12 @@ def funnel_stats(date_from=None, date_to=None, now=None):
                                            'module_completed'),
             'lessonToModule': conversion('lesson_completed',
                                          'module_completed'),
+            'activityToSimulation': conversion(
+                'activity_completed', 'simulation_completed'),
+            'assignmentSubmittedToApproved': conversion(
+                'assignment_submitted', 'assignment_approved'),
+            'capstoneToCertificate': conversion(
+                'capstone_approved', 'certificate_issued'),
         },
     }
 

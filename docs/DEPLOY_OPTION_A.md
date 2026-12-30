@@ -24,13 +24,17 @@ Architecture in Option A:
   without recreating services.
 - **Redis/Key Value is optional** for a single-instance pilot
   (in-memory rate limiting). Uncomment the `keyvalue` block in
-  `render.yaml`, set `REDIS_URL`, and add `redis>=5,<6` to
-  `backend/requirements.txt` before scaling beyond one instance.
+  `render.yaml` and set `REDIS_URL` (`redis` is in
+  `backend/requirements.txt` since Increment 9) before scaling
+  beyond one instance.
 - **Uploads:** Render local disk is ephemeral. Before real
   assignment submissions, choose: Render persistent disk, or
-  S3-compatible storage (`STORAGE_BACKEND=s3`, see env table).
-  Tutor generated images still write locally and will not survive
-  restarts (known limitation, `backend/SECURITY.md`).
+  S3-compatible storage (`STORAGE_BACKEND=s3` + `S3_BUCKET`, see
+  env table). Since Increment 9, LASAK assignment/capstone uploads
+  and tutor generated/edited images all route through the storage
+  abstraction, so S3 configuration alone closes the ephemeral-disk
+  gap (live S3 still needs a bucket + credentials; code is
+  fake-client tested, not live-verified).
 - Deploys are **manual** (`autoDeploy: false`, GitHub deploy
   workflow is manual-dispatch only) until the pilot is stable.
   A push must never deploy by accident.
@@ -152,8 +156,8 @@ the Render/Vercel dashboard or a secret manager.
 | `GROQ_API_KEY` | Render | **yes** | AI tutor / StudyVerse / coach / Whisper. Hard spend cap first (step 6). |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Render shell, inline only | **yes** | Admin bootstrap (`seed_admin.py`, password ≥12 chars). Do not leave set as service env vars. |
 | `SMTP_HOST`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM` | Render | password **yes** | Password-reset email. Without SMTP the reset link is only logged — not viable for a cohort. |
-| `S3_BUCKET` (+ `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`) | Render | keys **yes** | `STORAGE_BACKEND=s3` uploads. Also needs `boto3` added to requirements. |
-| `REDIS_URL` | Render | **yes** (contains password) | Shared rate limiting / >1 instance. Also needs `redis` package in requirements. |
+| `S3_BUCKET` (+ `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`) | Render | keys **yes** | `STORAGE_BACKEND=s3` uploads (`boto3` in requirements since Increment 9). LASAK assignment/capstone uploads and tutor images route through storage. |
+| `REDIS_URL` | Render | **yes** (contains password) | Shared rate limiting / >1 instance (`redis` in requirements since Increment 9). |
 | `YOUTUBE_API_KEY` | Render | **yes** | Legacy YouTube study-video proxy only. |
 
 ### Optional tuning (safe defaults in code)
@@ -175,6 +179,8 @@ the Render/Vercel dashboard or a secret manager.
 | `MAX_CONTENT_LENGTH` | `33554432` (32 MB) | Max request body. |
 | `STORAGE_BACKEND` | `local` | `local` or `s3`. Local on Render is ephemeral — see uploads note. |
 | `LOCAL_STORAGE_DIR` | backend uploads dir | Only with persistent disk. |
+| `LASAK_BACKUP_DIR` | `backend/backups` | Admin backup archive dir (Increment 11). Ephemeral on Render free/starter disk — use durable storage or download archives; managed Postgres backups remain primary. |
+| `LASAK_PG_BIN_DIR` | unset (PATH) | Dir containing `pg_dump`/`pg_restore` for admin Postgres backup/restore; missing binaries fail loudly, never silently. |
 | `S3_ENDPOINT_URL`, `S3_REGION`, `AWS_REGION` | unset | S3-compatible endpoint/region (`AWS_REGION` is fallback). |
 | `SENTRY_DSN`, `SENTRY_ENVIRONMENT`, `SENTRY_RELEASE`, `SENTRY_TRACES_SAMPLE_RATE`, `GIT_SHA` | off / `pilot` in blueprint | Sentry only if DSN set **and** `sentry_sdk` installed (not a hard dependency). `GIT_SHA` is release fallback. |
 | `CODEARENA_EXECUTOR_URL`, `PISTON_EXECUTOR_URL` | public Judge0/Piston | Only if code execution is ever enabled with a sandbox. |

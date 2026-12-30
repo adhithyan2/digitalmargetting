@@ -136,6 +136,28 @@ def seed_demo_cohort(students=12, reset_passwords=False, environ=None,
     ensure_admin('demo-trainer', f'demo-trainer@{DEMO_DOMAIN}',
                  'Demo Trainer', 'trainer')
 
+    # Seed a fictional practice brand for each demo student (idempotent).
+    from lasak_labs_models import LasakPracticeBrand
+    demo_brands = [
+        ('BrewBox Cafe', 'Local specialty cafe', 'Coimbatore', 'college students and IT professionals', 'Free filter coffee with first brunch combo', '₹180–₹450'),
+        ('PulseFit Studio', 'Boutique gym & fitness studio', 'Chennai', 'working adults aged 24–40', 'Free 3-day evening trial pass', '₹1,500–₹3,500/mo'),
+        ('BrightSteps Tuition', 'After-school tuition centre', 'Kochi', 'Class 9–12 students and parents', 'Free diagnostic mock test', '₹2,000–₹4,000/mo'),
+        ('GlowCraft Salon', 'Unisex hair & skin salon', 'Madurai', 'young professionals and brides', '20% off first weekday facial', '₹500–₹2,500'),
+    ]
+    for idx, student in enumerate(demo_students):
+        if not LasakPracticeBrand.query.filter_by(student_id=student.id).first():
+            b_name, b_type, b_city, b_aud, b_offer, b_price = demo_brands[idx % len(demo_brands)]
+            db.session.add(LasakPracticeBrand(
+                student_id=student.id,
+                name=b_name,
+                business_type=b_type,
+                city=b_city,
+                audience=b_aud,
+                offer=b_offer,
+                price_range=b_price,
+                description=f'Fictional demo practice brand for {student.name}.',
+            ))
+
     course = get_course()
     progress_note = 'no LASAK course seeded; accounts only'
     if course is not None:

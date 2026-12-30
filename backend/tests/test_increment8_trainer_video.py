@@ -1,7 +1,8 @@
 """LASAK Increment 8 tests: trainer verification + lesson video.
 
-Own minimal Flask app (Increment 8 blueprint only) on a temp SQLite
-DB with hand-seeded curriculum, same pattern as the Increment 7
+Own minimal Flask app (Increment 8 blueprint only) on an isolated
+DB (conftest.isolated_test_database_uri: temp SQLite by
+default, own PostgreSQL database when TEST_DATABASE_URL is set) with hand-seeded curriculum, same pattern as the Increment 7
 tests. This also proves the blueprint works before the coordinator
 registers it in app.py: registration here uses the existing
 convention ``url_prefix='/api/lasak'``.
@@ -11,7 +12,7 @@ import json
 
 import pytest
 
-from conftest import auth_header
+from conftest import auth_header, isolated_test_database_uri
 
 # Import at collection time (not inside the fixture) so the
 # Increment 8 columns attached to Admin/LasakLesson exist before
@@ -45,7 +46,8 @@ def inc8(tmp_path_factory):
     flask_app = Flask(__name__)
     flask_app.config.update(
         TESTING=True,
-        SQLALCHEMY_DATABASE_URI=f'sqlite:///{tmp}/inc8.db',
+        SQLALCHEMY_DATABASE_URI=isolated_test_database_uri(
+            'inc8trainer', f'sqlite:///{tmp}/inc8.db'),
         SQLALCHEMY_TRACK_MODIFICATIONS=False,
         SECRET_KEY='test-only-secret-key-not-for-production',
         JWT_SECRET_KEY='test-only-jwt-secret-not-for-production',

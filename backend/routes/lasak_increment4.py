@@ -10,6 +10,7 @@ Route-order note: /workflows/examples is registered before
 /workflows/<int:workflow_id> patterns are matched by Flask's
 converter routing, so 'examples' can never be read as an id.
 """
+import io
 import mimetypes
 import os
 import re
@@ -1346,49 +1347,6 @@ def admin_audit_log():
 
 
 # ------------------------------------------- staff submission file access
-_SAFE_FILE_SEGMENT = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]*$')
-
-
-def _submission_file_path(submission):
-    """Resolve a submission's stored file safely, or None.
-
-    Stored paths look like ``lasak/<student_id>/<uuid>.<ext>`` (see
-    lasak_activities submit handler, which writes under
-    LASAK_UPLOAD_DIR/<student_id>/). Anything else — absolute paths,
-    ``..`` segments, unexpected shapes — is rejected outright, and
-    the resolved candidate must stay inside the upload root.
-    """
-    stored = (submission.file_path or '').replace('\\', '/')
-    parts = [p for p in stored.split('/') if p not in ('', '.')]
-    if len(parts) != 3 or parts[0] != 'lasak' \
-            or not parts[1].isdigit() \
-            or int(parts[1]) != submission.student_id \
-            or not _SAFE_FILE_SEGMENT.match(parts[2]) \
-            or '..' in parts:
-        return None
-    upload_root = current_app.config.get('LASAK_UPLOAD_DIR') or \
-        os.path.join(os.path.dirname(os.path.dirname(
-            os.path.abspath(__file__))), 'uploads', 'lasak')
-    upload_root = os.path.abspath(upload_root)
-    # Writer semantics first (root/<student>/<file>), then the
-    # literal stored relative path under the root or its parent, for
-    # deployments that configured the root differently.
-    candidates = [
-        os.path.join(upload_root, parts[1], parts[2]),
-        os.path.join(upload_root, *parts),
-        os.path.join(os.path.dirname(upload_root), *parts),
-    ]
-    allowed_roots = [upload_root, os.path.dirname(upload_root)]
-    for candidate in candidates:
-        resolved = os.path.abspath(candidate)
-        if not any(os.path.commonpath([resolved, root]) == root
-                   for root in allowed_roots):
-            continue
-        if os.path.isfile(resolved):
-            return resolved
-    return None
-
-
 def _download_submission_file(submission_id):
     admin, is_platform, err = _staff_or_error()
     if err:
@@ -1401,14 +1359,18 @@ def _download_submission_file(submission_id):
         return _error('Student is not assigned to you', 403)
     if not submission.file_path:
         return _error('This submission has no file', 404)
-    resolved = _submission_file_path(submission)
-    if resolved is None:
+    # Via lasak_storage: validates the stored path shape + owning
+    # student, reads local disk or S3 (with legacy local fallback).
+    from lasak_storage import get_lasak_storage
+    data = get_lasak_storage(current_app.config).get(
+        submission.file_path, submission.student_id)
+    if data is None:
         return _error('Submission file not found', 404)
     download_name = os.path.basename(submission.file_name or '') \
-        or os.path.basename(resolved)
+        or os.path.basename(submission.file_path)
     mimetype = mimetypes.guess_type(download_name)[0] \
         or 'application/octet-stream'
-    return send_file(resolved, mimetype=mimetype,
+    return send_file(io.BytesIO(data), mimetype=mimetype,
                      as_attachment=True,
                      download_name=download_name)
 

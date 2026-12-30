@@ -18,8 +18,9 @@ groq>=0.9.0
 psycopg2-binary>=2.9.9
 alembic>=1.14,<2.0
 
-# Optional integrations (lazily imported; app runs without them):
-# - redis: shared rate limiting when REDIS_URL is set
-# - boto3: S3-compatible storage when STORAGE_BACKEND=s3
-# redis>=5,<6
-# boto3>=1.34
+# Increment 9: included so pilot deploys can enable shared rate
+# limiting (REDIS_URL) and S3-compatible upload storage
+# (STORAGE_BACKEND=s3) by configuration only. Both are lazily
+# imported; the app runs on in-memory/local defaults without them.
+redis>=5,<6
+boto3>=1.34,<2
