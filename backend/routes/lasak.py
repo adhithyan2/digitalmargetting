@@ -19,6 +19,7 @@ from lasak_activity_models import (
     LasakAssignment, LasakTopicNote, LasakVideoProgress,
 )
 from lasak_activity_service import latest_submission
+from lasak_demo import onboarding_state
 from models import Admin, Student, db
 
 lasak_bp = Blueprint('lasak', __name__)
@@ -315,6 +316,7 @@ def student_dashboard():
         'nextAction': _next_action(continue_learning, student),
         'badges': badges,
         'weeklyXp': weekly_xp(student.id),
+        'onboarding': onboarding_state(student),
     })
 
 

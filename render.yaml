@@ -42,3 +42,8 @@ services:
         value: https://lasak-edu.vercel.app
       - key: STORAGE_BACKEND
         value: local
+      # Increment 20: one-tap demo student/staff/admin on the login
+      # page for this FREE DEMO deploy only. MUST be set to "false"
+      # (and demo rows deleted) before a real pilot with real students.
+      - key: LASAK_DEMO_ACCOUNTS
+        value: "true"

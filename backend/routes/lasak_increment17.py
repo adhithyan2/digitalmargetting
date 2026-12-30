@@ -22,6 +22,7 @@ from authz import current_identity, current_role, current_user_id, \
     is_admin_role
 from lasak_activity_models import LasakActivity, LasakActivityQuestion, \
     LasakAssignment
+from lasak_demo import demo_enabled
 from lasak_email import email_notifications_enabled, smtp_configured
 from lasak_models import LasakLesson, LasakModule, LasakTopic
 from models import Admin, Student, db
@@ -118,6 +119,14 @@ def pilot_checklist():
          'detail': f'{len(archives)} archive(s)'
                    + (f', latest {archives[0]}' if archives else
                       ' — create one from Admin → Backups')},
+        {'key': 'demo_accounts', 'label': 'Demo accounts disabled',
+         'status': 'warn' if demo_enabled()
+                   else 'pass',
+         'detail': 'LASAK_DEMO_ACCOUNTS is ON — one-tap demo '
+                   'student/staff/admin login is enabled; disable it '
+                   'and delete demo rows before a real pilot'
+                   if demo_enabled()
+                   else 'LASAK_DEMO_ACCOUNTS off'},
         {'key': 'admin', 'label': 'Platform admin exists',
          'status': 'pass' if admins else 'fail',
          'detail': f'{admins} admin account(s); bootstrap via '

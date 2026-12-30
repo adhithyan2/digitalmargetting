@@ -1,9 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import AppShell from '../components/AppShell';
 import { Button, Chip, EmptyState, ErrorState, GlassCard, LoadingSkeleton, ProgressBar, DataSourceBadge, SkillFormulaNote, SkillScore, StatCard, StatusChip } from '../components/primitives';
 import { useLasakData } from '../hooks/useLasakData';
-import { getDashboard, getMap } from '../services/lasakApi';
+import { dismissOnboarding, getDashboard, getMap } from '../services/lasakApi';
 import {
   AchievementHistory, BookmarksCard, StreakCalendar, WeakSkillRecommendations,
 } from '../components/StudentPolish';
@@ -83,6 +83,50 @@ function RoadmapModuleCard({ module: m }) {
   );
 }
 
+function OnboardingCard({ onboarding }) {
+  const [hidden, setHidden] = useState(false);
+  if (!onboarding || onboarding.dismissed || onboarding.allDone || hidden) return null;
+  const dismiss = async () => {
+    setHidden(true);
+    try { await dismissOnboarding(); } catch { /* stays hidden this visit */ }
+  };
+  return (
+    <GlassCard aria-label="Getting started checklist" className="tw-mb-4">
+      <div className="tw-flex tw-items-start tw-gap-3">
+        <div className="tw-flex-1">
+          <p className="tw-text-xs tw-font-bold tw-tracking-widest tw-text-primary">GETTING STARTED</p>
+          <h2 className="tw-font-display tw-text-xl tw-font-bold tw-text-ink tw-mt-1">
+            Your first steps ({onboarding.completed}/{onboarding.total})
+          </h2>
+        </div>
+        <button type="button" onClick={dismiss} aria-label="Dismiss getting started checklist"
+          className="tw-text-muted hover:tw-text-ink tw-p-2">
+          <i className="bi bi-x-lg" aria-hidden="true" />
+        </button>
+      </div>
+      <ProgressBar percent={Math.round(100 * onboarding.completed / onboarding.total)}
+        label="Onboarding progress" />
+      <ol className="tw-grid tw-gap-2 tw-mt-4 sm:tw-grid-cols-2">
+        {onboarding.steps.map((step) => (
+          <li key={step.key}>
+            <Link to={step.path}
+              className="tw-flex tw-items-start tw-gap-3 tw-rounded-xl tw-border tw-border-solid tw-border-outlineVariant tw-p-3 hover:tw-border-primary">
+              <i className={`bi ${step.done ? 'bi-check-circle-fill tw-text-[#16A34A]' : 'bi-circle tw-text-muted'} tw-text-lg`}
+                aria-hidden="true" />
+              <span>
+                <span className={`tw-block tw-font-semibold tw-text-sm ${step.done ? 'tw-text-muted tw-line-through' : 'tw-text-ink'}`}>
+                  {step.label}
+                </span>
+                <span className="tw-block tw-text-xs tw-text-muted tw-mt-0.5">{step.hint}</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </GlassCard>
+  );
+}
+
 export default function Dashboard() {
   const { status, data, error, retry } = useLasakData(getDashboardWithRoadmap);
   if (status === 'loading') return <AppShell><LoadingSkeleton rows={4} label="Loading dashboard" /></AppShell>;
@@ -107,6 +151,8 @@ export default function Dashboard() {
         </div>
         <DataSourceBadge simulated={data.simulated} fallbackReason={data.fallbackReason} />
       </div>
+
+      <OnboardingCard onboarding={data.onboarding} />
 
       {data.nextAction && (
         <GlassCard aria-label="Your next action" className="tw-mb-4">

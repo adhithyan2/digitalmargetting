@@ -25,6 +25,12 @@ See also `docs/PRODUCTION_CHECKLIST.md` (platform blockers) and
       ```
 - [ ] Demo accounts confirmed absent from the pilot database
       (`email LIKE 'demo-%'` returns 0 rows).
+- [ ] **Increment 20 one-tap demo accounts OFF for the real pilot:**
+      `LASAK_DEMO_ACCOUNTS=false` (the free demo deploy sets it `true`
+      so anyone can try student/staff/admin from the login page;
+      password via `LASAK_DEMO_PASSWORD`, documented demo default
+      otherwise). Admin → Pilot checklist shows a warning while it is
+      on — it never passes. Delete `demo.*@lasak.edu` rows too.
 
 ## 2. Content readiness
 - [ ] Content verification % recorded per module (admin content

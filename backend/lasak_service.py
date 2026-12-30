@@ -154,6 +154,8 @@ def seed_lasak(demo_student_email=None):
     result.update(activity_counts)
     from lasak_admin_bootstrap import ensure_first_admin
     result['admin_bootstrap'] = ensure_first_admin()
+    from lasak_demo import ensure_demo_accounts
+    result['demo_accounts'] = ensure_demo_accounts()
     if demo_student_email:
         result['demo'] = _seed_demo_progress(demo_student_email, course)
     return result

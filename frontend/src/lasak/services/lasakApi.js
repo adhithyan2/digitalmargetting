@@ -326,6 +326,7 @@ function normalizeDashboard(payload) {
     recentSimulationResults: asArray(payload.recentSimulationResults),
     remedialPractice: asArray(payload.remedialPractice),
     nextAction: payload.nextAction || null,
+    onboarding: payload.onboarding || null,
     weakSkills: normalizeSkills(payload.weakSkills).map((s, i) => ({
       ...s,
       tip: asArray(payload.weakSkills)[i]?.tip || '',
@@ -518,6 +519,10 @@ async function withInsights(dashboard, rawPayload) {
   } catch {
     return dashboard;
   }
+}
+
+export async function dismissOnboarding() {
+  return fetchJson('/lasak/student/onboarding/dismiss', { method: 'POST' });
 }
 
 export async function getDashboard() {

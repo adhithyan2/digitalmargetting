@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { authAPI } from '../services/api';
 import { setAuth } from '../services/auth';
@@ -11,6 +11,25 @@ function Login() {
   const [error, setError] = useState('');
   const [showPwd, setShowPwd] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
+  const [demoAccounts, setDemoAccounts] = useState([]);
+  const [demoLoading, setDemoLoading] = useState('');
+
+  useEffect(() => {
+    authAPI.demoConfig()
+      .then((res) => { if (res.data?.demoEnabled) setDemoAccounts(res.data.accounts || []); })
+      .catch(() => { /* demo buttons simply stay hidden */ });
+  }, []);
+
+  const handleDemoLogin = async (role) => {
+    setDemoLoading(role); setError('');
+    try {
+      const res = await authAPI.demoLogin(role);
+      setAuth(res.data.token, res.data.user);
+      navigate(role === 'student' ? '/dashboard' : role === 'staff' ? '/staff' : '/admin/dashboard');
+    } catch (err) {
+      setError(err.response?.data?.error || 'Demo login failed. Please try again.');
+    } finally { setDemoLoading(''); }
+  };
 
   const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
@@ -103,6 +122,27 @@ function Login() {
                   ) : 'Sign In'}
                 </button>
               </form>
+
+              {demoAccounts.length > 0 && (
+                <div className="mt-4 p-3" style={{ background: '#EEF2FF', border: '1px solid #C7D2FE', borderRadius: 12 }}>
+                  <p className="text-center mb-2" style={{ fontSize: 13, fontWeight: 600, color: '#3730A3' }}>
+                    Try LASAK EDU instantly — demo accounts
+                  </p>
+                  <div className="d-flex gap-2">
+                    {demoAccounts.map((a) => (
+                      <button key={a.role} type="button" disabled={Boolean(demoLoading)}
+                        onClick={() => handleDemoLogin(a.role)}
+                        className="btn flex-fill fw-semibold"
+                        style={{ background: '#4F46E5', color: '#fff', borderRadius: 10, fontSize: 13, padding: '10px 4px' }}>
+                        {demoLoading === a.role ? 'Signing in…' : a.label.replace('Demo ', '')}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="text-center mb-0 mt-2" style={{ fontSize: 12, color: '#475569' }}>
+                    Demo data only — progress may reset.
+                  </p>
+                </div>
+              )}
 
               <div className="text-center mt-4">
                 <span style={{ color: '#64748B', fontSize: 14 }}>New to LASAK EDU? </span>

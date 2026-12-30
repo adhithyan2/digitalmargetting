@@ -47,6 +47,8 @@ export const authAPI = {
   forgotPassword: (data) => api.post("/auth/forgot-password", data),
   resetPassword: (data) => api.post("/auth/reset-password", data),
   adminLogin: (data) => api.post("/auth/admin/login", data),
+  demoConfig: () => api.get("/lasak/demo-config"),
+  demoLogin: (role) => api.post("/lasak/demo-login", { role }),
 };
 
 export const studentAPI = {

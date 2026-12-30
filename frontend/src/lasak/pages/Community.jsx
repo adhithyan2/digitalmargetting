@@ -114,8 +114,9 @@ export function NotificationsCentre() {
 
       {notifications.length === 0 ? (
         <GlassCard>
-          <EmptyState icon="bi-bell-slash" title="No notifications"
-            message="Reviews, badges, deadlines and capstone updates will land here." />
+          <EmptyState icon="bi-bell-slash" title="No notifications yet"
+            message="Reviews, badges, deadlines and capstone updates will land here. Start a topic lab to get your first update." />
+          <div className="tw-text-center tw-mt-2"><Button to="/simulations" variant="ghost">Try a topic lab</Button></div>
         </GlassCard>
       ) : (
         <GlassCard aria-label="Notification list" className="tw-p-2 sm:tw-p-3">
@@ -255,8 +256,11 @@ export function LeaderboardPage() {
       <div className="tw-grid tw-gap-4 lg:tw-grid-cols-[1fr_minmax(260px,340px)] tw-items-start">
         <GlassCard aria-label="Leaderboard rankings">
           {data.entries.length === 0 ? (
-            <EmptyState icon="bi-trophy" title="No one on the board yet"
-              message="Opt in and earn XP to claim the first spot." />
+            <>
+              <EmptyState icon="bi-trophy" title="No one on the board yet"
+                message="Opt in below and earn XP in a topic lab to claim the first spot." />
+              <div className="tw-text-center tw-mt-2"><Button to="/simulations" variant="ghost">Earn your first XP</Button></div>
+            </>
           ) : (
             <ol className="tw-grid">
               {data.entries.map((entry) => (
