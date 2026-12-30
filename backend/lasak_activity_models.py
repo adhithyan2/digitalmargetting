@@ -150,7 +150,12 @@ class LasakAssignment(db.Model):
     # Increment 7: [{criterion, points, description}], sums to 100.
     rubric = db.Column(db.JSON, default=list)
     xp_reward = db.Column(db.Integer, default=50, nullable=False)
-    due_at = db.Column(db.DateTime)
+    due_at = db.Column(db.DateTime)  # deadline
+    difficulty = db.Column(db.String(20), default='intermediate',
+                           nullable=False)
+    deliverables = db.Column(db.JSON, default=list)
+    assignment_type = db.Column(db.String(20), default='topic',
+                                nullable=False)
     requires_staff_approval = db.Column(db.Boolean, default=True,
                                         nullable=False)
     status = db.Column(db.String(20), default='published', nullable=False)

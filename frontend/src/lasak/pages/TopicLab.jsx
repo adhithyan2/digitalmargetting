@@ -6,7 +6,7 @@ import {
   Button, Chip, ErrorState, Field, GlassCard, LoadingSkeleton, Notice,
   ProgressBar, Select, SimulatedDataBadge, StatusChip, TextArea, TextInput,
 } from '../components/primitives';
-import { getLab, previewLab, submitLabAttempt } from '../services/lasakApi';
+import { getLab, getLabDraft, previewLab, saveLabDraft, submitLabAttempt } from '../services/lasakApi';
 
 const TYPE_META = {
   builder: { label: 'Builder Lab', icon: 'bi-hammer' },
@@ -604,6 +604,7 @@ export default function TopicLab() {
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState(null);
   const [notice, setNotice] = useState(null);
+  const [difficulty, setDifficulty] = useState('intermediate');
   const debounceRef = useRef(null);
 
   const loadLab = () => {
@@ -614,6 +615,13 @@ export default function TopicLab() {
         setState({ status: 'ready', lab, error: null });
         const latest = lab.attempts?.[0]?.submission;
         setInputs(latest && Object.keys(latest).length ? latest : (lab.defaultInputs || {}));
+        getLabDraft(lab.slug).then((r) => {
+          if (r.draft?.answers && Object.keys(r.draft.answers).length) {
+            setInputs(r.draft.answers);
+            if (r.draft.difficulty) setDifficulty(r.draft.difficulty);
+            setNotice({ tone: 'info', message: 'Saved draft restored — continue where you left off.' });
+          }
+        }).catch(() => {});
         setPreview(lab.initialPreview || null);
       })
       .catch((err) => setState({ status: 'error', lab: null, error: err }));
@@ -652,7 +660,7 @@ export default function TopicLab() {
     setSubmitting(true);
     setNotice(null);
     try {
-      const res = await submitLabAttempt(state.lab.slug, inputs);
+      const res = await submitLabAttempt(state.lab.slug, inputs, difficulty);
       setResult(res);
       if (res.attempt?.simulatedMetrics) setPreview(res.attempt.simulatedMetrics);
       // Update local lab stats & attempt history
@@ -806,6 +814,21 @@ export default function TopicLab() {
                 />
               ))}
               <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-3 tw-pt-2">
+                <label className="tw-text-sm tw-font-semibold">Difficulty
+                  <select aria-label="Lab difficulty" value={difficulty}
+                    onChange={(e) => setDifficulty(e.target.value)}
+                    className="tw-ml-2 tw-min-h-[44px] tw-px-2 tw-rounded-xl tw-border tw-border-solid tw-border-outlineVariant">
+                    <option value="beginner">Beginner (pass 60%)</option>
+                    <option value="intermediate">Intermediate (pass 70%)</option>
+                    <option value="advanced">Advanced (pass 80%)</option>
+                    <option value="professional">Professional (pass 90%)</option>
+                  </select>
+                </label>
+                <Button type="button" variant="ghost" onClick={async () => {
+                  try { await saveLabDraft(state.lab.slug, inputs, difficulty);
+                    setNotice({ tone: 'success', message: 'Progress saved — resume anytime.' });
+                  } catch (err) { setNotice({ tone: 'error', message: err?.message || 'Could not save draft.' }); }
+                }}>Save progress</Button>
                 <Button type="submit" disabled={submitting}>
                   <i className={`bi ${submitting ? 'bi-arrow-repeat tw-animate-spin' : 'bi-send-check'}`} aria-hidden="true" />
                   {submitting ? 'Scoring…' : result ? 'Resubmit to improve score' : 'Submit & score lab'}

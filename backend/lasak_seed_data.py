@@ -1,6 +1,7 @@
 """LASAK seed curriculum (original summaries, trainer verification pending).
 
-Module titles are the exact 18 titles from the master prompt; subtitles
+Module titles are the exact 18 titles from the supplied Student
+Learning Guide PDF; subtitles
 are the gamified Stitch names. Topic titles/objectives are original
 short drafts derived from the curriculum mapping themes — every seeded
 module/topic is marked content_status='draft' until a trainer verifies.
@@ -58,27 +59,27 @@ PHASES = [
          ['meta_ads', 'social'],
          ['Meta Ads Manager Tour', 'Audiences and Targeting',
           'Creative That Stops the Scroll', 'Budgets and Optimisation']),
-        (8, 'Email Marketing and Lead Nurturing', 'Inbox Journey', 260, False,
+        (8, 'Email, WhatsApp & Lead Marketing', 'Inbox Journey', 260, False,
          ['content'],
          ['Building a List Ethically', 'Welcome Sequences',
           'Nurture Campaigns', 'Opens, Clicks and Deliverability']),
-        (9, 'Web Analytics and GA4', 'Data Observatory — Boss Challenge', 400, True,
+        (9, 'GA4 & Marketing Analytics', 'Data Observatory — Boss Challenge', 400, True,
          ['analytics'],
          ['Measurement Foundations', 'GA4 Reports Tour',
           'Reading Funnels and Conversions', 'UTM Tracking and Attribution']),
     ]),
     ('Understand & Apply AI', 'AI tools with human judgement', [
-        (10, 'AI Tools Exploration and Fact-Check Challenge', 'Tool Scout Expedition', 280, False,
+        (10, 'AI Fundamentals for Marketers', 'Tool Scout Expedition', 280, False,
          ['ai_agents'],
          ['Surveying AI Marketing Tools', 'Verifying AI Output',
           'Fact-Check Challenge']),
-        (11, 'Build a Marketing Prompt Library', 'Prompt Vault', 280, False,
+        (11, 'Prompt Engineering for Marketing', 'Prompt Vault', 280, False,
          ['ai_agents', 'content'],
          ['Prompt Patterns for Marketers', 'Reusable Templates',
           'Testing and Refining Prompts']),
     ]),
     ('Learn AI Agents for Marketing', 'Design safe marketing agents', [
-        (12, 'Design Your First AI Agent on Paper', 'Blueprint Studio', 300, False,
+        (12, 'AI Agent Fundamentals', 'Blueprint Studio', 300, False,
          ['ai_agents'],
          ['What an Agent Is', 'Mapping Inputs and Outputs',
           'Human-in-the-Loop Design']),
@@ -86,25 +87,25 @@ PHASES = [
          ['ai_agents'],
          ['Agent Use Cases in Marketing', 'Tools and Memory',
           'Guardrails and Approvals']),
-        (14, 'Build Your First Automated Marketing Workflow', 'Workflow Engine Room', 340, False,
+        (14, 'AI Agent Workflow Automation', 'Workflow Engine Room', 340, False,
          ['ai_agents'],
          ['Trigger to Action Thinking', 'Connecting Steps Safely',
           'Testing a Workflow']),
-        (15, 'Build a Weekly Marketing Report Agent', 'Report Automation Lab', 340, False,
+        (15, 'AI Agent for Marketing Analytics & Reporting', 'Report Automation Lab', 340, False,
          ['ai_agents', 'analytics'],
          ['Defining the Weekly Report', 'Gathering Channel Data',
           'Reviewing Agent Drafts']),
-        (16, 'Design an AI-Assisted Lead Management System', 'Lead Pipeline Control', 340, False,
+        (16, 'AI Agent for CRM & Lead Management', 'Lead Pipeline Control', 340, False,
          ['ai_agents'],
          ['Lead Stages and Scoring', 'Routing and Follow-Up',
           'Privacy and Consent']),
-        (17, 'Create a Security & Risk Plan for Your AI Agent', 'Shield and Risk Review', 320, False,
+        (17, 'AI Agent Security & Responsible Automation', 'Shield and Risk Review', 320, False,
          ['ai_agents'],
          ['Threats and Failure Modes', 'Permissions and Secrets',
           'Your Risk Plan']),
     ]),
     ('Build Your Capstone', 'Prove it end to end', [
-        (18, 'Final Capstone – AI-Powered Digital Marketing Agent',
+        (18, 'Final Capstone: AI-Powered Digital Marketing Agent',
          'Capstone Arena — Final Boss', 600, True,
          ['ai_agents', 'analytics', 'content'],
          ['Capstone Brief and Plan', 'Build Your Marketing Agent',

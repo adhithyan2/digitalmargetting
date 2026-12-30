@@ -57,27 +57,34 @@ def test_every_code_env_var_is_documented():
 
 
 def test_render_blueprint_safety():
+    """Free-tier demo blueprint (live 2026-12-30): no paid database,
+    SQLite on ephemeral /tmp, migrate+seed in startCommand. Paid pilot
+    config is documented in docs/DEPLOY_OPTION_A.md."""
     yaml = pytest.importorskip("yaml")
     doc = yaml.safe_load((REPO / "render.yaml").read_text())
-    assert doc["databases"][0]["plan"] == "basic-256mb"
+    assert "databases" not in doc  # free tier: no paid Postgres
     svc = doc["services"][0]
-    assert svc["autoDeploy"] is False
+    assert svc["plan"] == "free"
+    assert svc["branch"] == "main"
     assert svc["healthCheckPath"] == "/api/health"
-    assert "alembic" in svc["preDeployCommand"]
-    assert "seed_lasak.py" in svc["preDeployCommand"]
-    assert "--demo" not in svc["preDeployCommand"]
+    assert "alembic" in svc["startCommand"]
+    assert "seed_lasak.py" in svc["startCommand"]
+    assert "--demo" not in svc["startCommand"]
     env = {e["key"]: e for e in svc["envVars"]}
     assert env["FLASK_ENV"]["value"] == "production"
     assert env["DB_AUTO_CREATE"]["value"] == "false"
     assert env["CODE_EXECUTION_ENABLED"]["value"] == "false"
-    assert env["DATABASE_URL"]["fromDatabase"]["property"] == \
-        "connectionString"
+    assert env["DATABASE_URL"]["value"].startswith("sqlite:////tmp/")
+    assert "lasak-edu.vercel.app" in env["CORS_ORIGINS"]["value"]
     for secret in ("SECRET_KEY", "JWT_SECRET_KEY"):
         assert env[secret].get("generateValue") is True
-    # No literal secret values anywhere in the blueprint.
+    # No literal secret values anywhere in the blueprint (the SQLite
+    # demo DATABASE_URL above is a local file path, not a credential).
     for key, entry in env.items():
+        if key == "DATABASE_URL":
+            continue
         if any(s in key for s in ("SECRET", "PASSWORD", "API_KEY",
-                                  "DATABASE_URL", "REDIS_URL")):
+                                  "REDIS_URL")):
             assert "value" not in entry, f"{key} has a literal value"
 
 

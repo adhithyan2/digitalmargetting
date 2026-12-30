@@ -26,6 +26,7 @@ import lasak_increment5_models  # noqa: E402,F401  (Increment 5 tables)
 import lasak_increment7_models  # noqa: E402,F401  (Increment 7 tables)
 import lasak_increment8_models  # noqa: E402,F401  (Increment 8 tables)
 import lasak_labs_models  # noqa: E402,F401  (topic simulator labs & practice brand)
+import lasak_increment15_models  # noqa: E402,F401
 
 target_metadata = db.metadata
 

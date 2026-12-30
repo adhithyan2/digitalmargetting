@@ -349,14 +349,20 @@ def resolve_lab(identifier):
     return LasakTopicLab.query.filter_by(slug=raw, status='published').first()
 
 
-def submit_lab_attempt(student, lab, submission):
+def submit_lab_attempt(student, lab, submission, difficulty='intermediate'):
     """Score server-side, persist attempt, award improvement-delta XP only."""
     brand = get_student_brand(student.id)
     clean_submission = submission if isinstance(submission, dict) else {}
     scored = score_submission(lab, clean_submission, brand=brand)
+    from lasak_increment15_models import DIFFICULTIES, DIFFICULTY_PASS, DIFFICULTY_XP
+    if difficulty not in DIFFICULTIES:
+        difficulty = 'intermediate'
+    scored['passed'] = scored['score'] >= DIFFICULTY_PASS[difficulty]
+    scored['difficulty'] = difficulty
+    scored['passThreshold'] = DIFFICULTY_PASS[difficulty]
 
     # Ledger-authoritative improvement-delta XP (no double XP on retry/race).
-    max_xp = max(0, int(lab.xp_reward or 0))
+    max_xp = max(0, int(round(int(lab.xp_reward or 0) * DIFFICULTY_XP[difficulty])))
     target_xp = int(round(max_xp * min(100.0, max(0.0, scored['score'])) / 100.0))
     prev_xp = xp_earned_for_lab(student.id, lab.id)
     delta_xp = max(0, target_xp - prev_xp)
@@ -384,6 +390,7 @@ def submit_lab_attempt(student, lab, submission):
         simulated_metrics=scored['simulatedMetrics'],
         feedback=scored['feedback'],
         xp_awarded=awarded,
+        difficulty=difficulty,
         engine_version=scored['engineVersion'],
         submitted_at=datetime.utcnow(),
     )
@@ -403,6 +410,8 @@ def submit_lab_attempt(student, lab, submission):
         'bestScore': stats['bestScore'],
         'attemptsCount': stats['attemptsCount'],
         'completed': stats['completed'],
+        'difficulty': difficulty,
+        'passThreshold': DIFFICULTY_PASS[difficulty],
         'simulated': True,
         'label': SIM_LABEL,
     }

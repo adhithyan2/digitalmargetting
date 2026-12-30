@@ -10,6 +10,7 @@ from lasak_activity_models import (
     LasakActivity, LasakActivityQuestion, LasakAssignment,
 )
 from lasak_content import load_content
+from lasak_content.guide_alignment import GUIDE_MODULES
 from lasak_models import LasakBadge, LasakLesson, LasakModule
 from models import db
 
@@ -28,7 +29,20 @@ def _is_draft(row):
     return getattr(row, 'content_status', 'draft') == 'draft'
 
 
-def _lesson_body(topic, entry, kind):
+def _guide_section(number):
+    g = GUIDE_MODULES.get(number)
+    if not g:
+        return ''
+    subs = '\n'.join(f"{number}.{i} {s}" for i, s in enumerate(g['subtopics'], 1))
+    takes = '\n'.join(f"- {x}" for x in g['takeaways'])
+    return (f"\n\n### From the Student Learning Guide — Module {number:02d}: {g['title']}\n"
+            f"Guide subtopics covered in this module:\n{subs}\n\n"
+            f"### AI Agent Connection\n{g['ai_connection']}\n\n"
+            f"### Guide key takeaways\n{takes}\n\n"
+            f"### Student Task (practice brand)\n{g['student_task']}")
+
+
+def _lesson_body(topic, entry, kind, number=None):
     if kind == 'learn':
         defs = '\n'.join(f'- **{t}** — {d}'
                          for t, d in entry['definitions'])
@@ -40,7 +54,8 @@ def _lesson_body(topic, entry, kind):
                 f"### Key points\n{points}\n\n"
                 f"### Worked example\n{entry['example']}\n\n"
                 f"### Common mistakes\n{mistakes}\n\n"
-                f"### Key takeaways\n{takeaways}\n\n"
+                f"### Key takeaways\n{takeaways}"
+                f"{_guide_section(number)}\n\n"
                 f"_Draft content pending trainer verification; "
                 f"examples are simulated._")
     if kind == 'explore':
@@ -156,7 +171,7 @@ def seed_increment7():
         for lesson in topic.lessons:
             if not _is_draft(lesson):
                 continue
-            lesson.body_md = _lesson_body(topic, entry, lesson.kind)
+            lesson.body_md = _lesson_body(topic, entry, lesson.kind, number)
             if lesson.kind == 'learn':
                 lesson.concept = entry['concept']
                 lesson.key_points = entry['key_points']
@@ -192,7 +207,10 @@ def seed_increment7():
             continue
         assignment.seed_key = seed_key
         assignment.title = entry['title']
-        assignment.instructions = entry['instructions']
+        guide = GUIDE_MODULES.get(number)
+        assignment.instructions = entry['instructions'] + (
+            f"\n\nGuide Student Task (Module {number:02d}): "
+            f"{guide['student_task']}" if guide else '')
         assignment.rubric = entry['rubric']
         updated_assignments += 1
 

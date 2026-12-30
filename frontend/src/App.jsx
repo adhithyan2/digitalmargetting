@@ -25,6 +25,7 @@ const LasakActivityPage = lazy(() => import('./lasak/pages/ActivityPage'));
 const LasakAssignments = lazy(() => import('./lasak/pages/Assignments').then((m) => ({ default: m.AssignmentsList })));
 const LasakAssignmentDetail = lazy(() => import('./lasak/pages/Assignments').then((m) => ({ default: m.AssignmentDetail })));
 const LasakStaff = lazy(() => import('./lasak/pages/Staff').then((m) => ({ default: m.StaffDashboard })));
+const LasakStaffAssistant = lazy(() => import('./lasak/pages/StaffAssistant'));
 const LasakStaffStudent = lazy(() => import('./lasak/pages/Staff').then((m) => ({ default: m.StaffStudentDetail })));
 const LasakSimulator = lazy(() => import('./lasak/pages/Simulator').then((m) => ({ default: m.GoogleAdsSimulator })));
 const LasakSimulatorResults = lazy(() => import('./lasak/pages/Simulator').then((m) => ({ default: m.GoogleAdsResults })));
@@ -124,6 +125,7 @@ function App() {
           <Route path="/assignments" element={<ProtectedRoute><LasakAssignments /></ProtectedRoute>} />
           <Route path="/assignments/:assignmentId" element={<ProtectedRoute><LasakAssignmentDetail /></ProtectedRoute>} />
           <Route path="/staff" element={<ProtectedRoute><LasakStaff /></ProtectedRoute>} />
+          <Route path="/staff-assistant" element={<ProtectedRoute><LasakStaffAssistant /></ProtectedRoute>} />
           <Route path="/staff/students/:studentId" element={<ProtectedRoute><LasakStaffStudent /></ProtectedRoute>} />
           <Route path="/simulate/google-ads" element={<ProtectedRoute><LasakSimulator /></ProtectedRoute>} />
           <Route path="/simulate/google-ads/results/:attemptId" element={<ProtectedRoute><LasakSimulatorResults /></ProtectedRoute>} />

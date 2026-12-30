@@ -80,6 +80,10 @@ def seed_lasak(demo_student_email=None):
                     content_status='draft')
                 db.session.add(module)
                 db.session.flush()
+            elif getattr(module, 'content_status', 'draft') == 'draft':
+                # Guide-aligned title sync (trainer-verified rows kept).
+                module.title = title
+                module.subtitle = subtitle
             for t_idx, t_title in enumerate(topics):
                 topic = LasakTopic.query.filter_by(
                     module_id=module.id, slug=_slug(t_title)).first()

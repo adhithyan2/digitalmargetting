@@ -16,12 +16,13 @@ import lasak_increment5_models  # noqa: F401  (Increment 5 tables)
 import lasak_increment7_models  # noqa: F401  (Increment 7 tables)
 import lasak_increment8_models  # noqa: F401  (Increment 8 tables)
 import lasak_labs_models  # noqa: F401  (topic simulator labs & practice brand)
+import lasak_increment15_models  # noqa: F401  (v2 batches/materials/AI recs)
 import os
 from dotenv import load_dotenv
 from sqlalchemy import text
 load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), '.env'), override=True)
 
-EXPECTED_MIGRATION_HEAD = '0011_topic_labs'
+EXPECTED_MIGRATION_HEAD = '0012_increment15_v2'
 _REQUEST_ID_RE = re.compile(r'^[A-Za-z0-9._-]{1,64}$')
 
 _SECURITY_HEADERS = {
@@ -143,6 +144,7 @@ def create_app(config_overrides=None):
     from routes.lasak_increment8 import lasak_increment8_bp
     from routes.lasak_pilot import lasak_pilot_bp
     from routes.lasak_labs import lasak_labs_bp
+    from routes.lasak_increment15 import lasak_increment15_bp
 
     app.register_blueprint(auth_bp, url_prefix='/api/auth')
     app.register_blueprint(student_bp, url_prefix='/api/student')
@@ -164,6 +166,7 @@ def create_app(config_overrides=None):
     app.register_blueprint(lasak_increment8_bp, url_prefix='/api/lasak')
     app.register_blueprint(lasak_pilot_bp, url_prefix='/api/lasak')
     app.register_blueprint(lasak_labs_bp, url_prefix='/api/lasak')
+    app.register_blueprint(lasak_increment15_bp, url_prefix='/api/lasak')
 
     # Schema is managed by Alembic migrations (backend/migrations).
     # create_all + legacy additive ALTERs run ONLY when DB_AUTO_CREATE

@@ -45,3 +45,12 @@
   .lasak-root :focus-visible { outline: 3px solid Highlight; }
   .lasak-glass { border: 1px solid CanvasText; }
 }
+
+/* Increment 15 dark theme (light stays default). */
+.lasak-root[data-theme="dark"] { background: #0F172A; color: #E2E8F0; color-scheme: dark; }
+.lasak-root[data-theme="dark"] .lasak-glass { background: #1E293B; border-color: #334155; }
+.lasak-root[data-theme="dark"] .tw-bg-surface { background-color: #1E293B !important; }
+.lasak-root[data-theme="dark"] .tw-bg-containerLow, .lasak-root[data-theme="dark"] .tw-bg-container { background-color: #0F172A !important; }
+.lasak-root[data-theme="dark"] .tw-text-ink { color: #F1F5F9 !important; }
+.lasak-root[data-theme="dark"] .tw-text-muted, .lasak-root[data-theme="dark"] .tw-text-\[\#475569\] { color: #94A3B8 !important; }
+.lasak-root[data-theme="dark"] .tw-border-outlineVariant { border-color: #334155 !important; }

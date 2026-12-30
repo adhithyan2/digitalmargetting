@@ -248,7 +248,11 @@ def post_lab_attempt(identifier):
     if not isinstance(submission, dict):
         return _error('submission object is required', 400)
     # Deliberately ignore any client-sent score/xp/student_id.
-    result = submit_lab_attempt(student, lab, submission)
+    topic = LasakTopic.query.get(lab.topic_id)
+    if topic is not None and not getattr(topic, 'simulation_enabled', True):
+        return _error('Simulation is currently unavailable for this topic.', 403)
+    result = submit_lab_attempt(student, lab, submission,
+                                difficulty=str(data.get('difficulty') or 'intermediate'))
     return jsonify(result), 201
 
 

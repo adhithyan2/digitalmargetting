@@ -72,7 +72,7 @@ test('student: dashboard, map, topic, practice, simulations, assignments', async
   }
 
   await page.goto('/simulations');
-  await expect(page.getByRole('heading', { name: 'Simulations' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Simulations & Topic Labs' })).toBeVisible();
   await expectNoHorizontalOverflow(page);
 
   await page.goto('/assignments');

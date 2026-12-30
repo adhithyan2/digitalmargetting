@@ -22,6 +22,7 @@ const NAV = [
   { to: '/prompts', label: 'Prompts', icon: 'bi-journal-text' },
 ];
 const STAFF_NAV = { to: '/staff', label: 'Staff', icon: 'bi-people' };
+const STAFF_ASSISTANT_NAV = { to: '/staff-assistant', label: 'AI Staff Assistant', icon: 'bi-robot' };
 const ADMIN_NAV = { to: '/lasak-admin', label: 'Admin', icon: 'bi-shield-lock' };
 const TRAINER_NAV = { to: '/trainer', label: 'Trainer', icon: 'bi-patch-check' };
 const PROFILE_NAV = { to: '/profile', label: 'Profile', icon: 'bi-person-circle' };
@@ -143,6 +144,8 @@ export default function AppShell({ student, children }) {
       setSearchDraft(new URLSearchParams(location.search).get('q') || '');
     }
   }, [location.pathname, location.search]);
+  const [dark, setDark] = useState(() => { try { return localStorage.getItem('lasak-theme') === 'dark'; } catch { return false; } });
+  useEffect(() => { try { localStorage.setItem('lasak-theme', dark ? 'dark' : 'light'); } catch { /* ignore */ } }, [dark]);
   const handleLogout = () => { logout(); navigate('/login'); };
   const submitSearch = (event) => {
     event.preventDefault();
@@ -155,7 +158,7 @@ export default function AppShell({ student, children }) {
   // known non-admin role is stored.
   const nav = [
     ...NAV,
-    ...(isStaffRole(role) ? [STAFF_NAV] : []),
+    ...(isStaffRole(role) ? [STAFF_NAV, STAFF_ASSISTANT_NAV] : []),
     ...(!role || isTrainerRole(role) ? [TRAINER_NAV] : []),
     ...(!role || isAdminRole(role) ? [ADMIN_NAV] : []),
     PROFILE_NAV,
@@ -175,7 +178,7 @@ export default function AppShell({ student, children }) {
     ? student.name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('')
     : '';
   return (
-    <div className="lasak-root tw-flex tw-flex-col lg:tw-grid lg:tw-grid-cols-[260px_minmax(0,1fr)] lg:tw-grid-rows-[auto_minmax(0,1fr)]">
+    <div data-theme={dark ? 'dark' : 'light'} className="lasak-root tw-flex tw-flex-col lg:tw-grid lg:tw-grid-cols-[260px_minmax(0,1fr)] lg:tw-grid-rows-[auto_minmax(0,1fr)]">
       {/* Sidebar (desktop) / horizontal nav row (mobile): one nav element so
           links are never duplicated. Mobile order puts it under the top bar. */}
       <aside className="tw-order-2 lg:tw-order-none lg:tw-row-span-2 tw-bg-surface tw-border-b lg:tw-border-b-0 lg:tw-border-r tw-border-solid tw-border-outlineVariant lg:tw-sticky lg:tw-top-0 lg:tw-h-screen lg:tw-overflow-y-auto">
@@ -245,6 +248,10 @@ export default function AppShell({ student, children }) {
                 <span className="tw-text-sm tw-font-semibold tw-text-ink tw-max-w-[140px] tw-truncate">{student.name}</span>
               </span>
             )}
+            <button type="button" onClick={() => setDark(!dark)} aria-label="Toggle dark theme" aria-pressed={dark}
+              className="tw-inline-flex tw-items-center tw-gap-1.5 tw-min-h-[44px] tw-px-2.5 sm:tw-px-3 tw-rounded-xl tw-text-sm tw-font-semibold tw-text-muted hover:tw-text-ink hover:tw-bg-container">
+              <i className={`bi ${dark ? 'bi-sun' : 'bi-moon'}`} aria-hidden="true" /><span className="tw-hidden md:tw-inline">{dark ? 'Light' : 'Dark'}</span>
+            </button>
             <button type="button" onClick={handleLogout} aria-label="Log out"
               className="tw-inline-flex tw-items-center tw-gap-1.5 tw-min-h-[44px] tw-px-2.5 sm:tw-px-3 tw-rounded-xl tw-text-sm tw-font-semibold tw-text-muted hover:tw-text-ink hover:tw-bg-container">
               <i className="bi bi-box-arrow-right" aria-hidden="true" /><span className="tw-hidden md:tw-inline">Log out</span>

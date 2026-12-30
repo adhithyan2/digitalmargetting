@@ -3501,13 +3501,36 @@ export async function previewLab(slugOrId, inputs) {
   });
 }
 
-export async function submitLabAttempt(slugOrId, submission) {
+export async function submitLabAttempt(slugOrId, submission, difficulty = 'intermediate') {
   return fetchJson(`/lasak/labs/${encodeURIComponent(slugOrId)}/attempts`, {
     method: 'POST',
-    body: { submission },
+    body: { submission, difficulty },
   });
 }
 
 export async function getLabAttempts(slugOrId) {
   return fetchJson(`/lasak/labs/${encodeURIComponent(slugOrId)}/attempts`);
 }
+
+// Increment 15 (v2): staff assistant, materials, batches, lab drafts.
+export const getStaffInsights = () => fetchJson('/lasak/staff-assistant/insights');
+export const staffAssistantChat = (question) => fetchJson('/lasak/staff-assistant/chat', { method: 'POST', body: { question } });
+export const getRecommendations = () => fetchJson('/lasak/staff-assistant/recommendations');
+export const generateRecommendations = () => fetchJson('/lasak/staff-assistant/recommendations', { method: 'POST', body: {} });
+export const updateRecommendation = (id, body) => fetchJson(`/lasak/staff-assistant/recommendations/${id}`, { method: 'PATCH', body });
+export const getMaterials = () => fetchJson('/lasak/staff/materials');
+export const updateMaterial = (id, body) => fetchJson(`/lasak/staff/materials/${id}`, { method: 'PATCH', body });
+export async function uploadMaterial(file) {
+  const token = getToken();
+  const form = new FormData();
+  form.append('file', file);
+  const res = await fetch(`${API_BASE}/lasak/staff/materials`, {
+    method: 'POST', headers: token ? { Authorization: `Bearer ${token}` } : {}, body: form,
+  });
+  if (!res.ok) throw new Error(`Upload failed (${res.status})`);
+  return res.json();
+}
+export const getBatches = () => fetchJson('/lasak/staff/batches');
+export const createBatch = (name) => fetchJson('/lasak/staff/batches', { method: 'POST', body: { name } });
+export const getLabDraft = (slug) => fetchJson(`/lasak/labs/${encodeURIComponent(slug)}/draft`);
+export const saveLabDraft = (slug, answers, difficulty) => fetchJson(`/lasak/labs/${encodeURIComponent(slug)}/draft`, { method: 'PUT', body: { answers, difficulty } });

@@ -96,6 +96,10 @@ class LasakTopic(db.Model):
     xp_reward = db.Column(db.Integer, default=50, nullable=False)
     status = db.Column(db.String(20), default='published', nullable=False)
     content_status = db.Column(db.String(30), default='draft', nullable=False)
+    # Increment 15 staff topic management.
+    passing_score = db.Column(db.Integer, default=70, nullable=False)
+    simulation_enabled = db.Column(db.Boolean, default=True, nullable=False)
+    unlock_override = db.Column(db.Boolean, default=False, nullable=False)
     created_at = db.Column(db.DateTime, default=_now, nullable=False)
     updated_at = db.Column(db.DateTime, default=_now, onupdate=_now, nullable=False)
     lessons = db.relationship('LasakLesson', backref='topic', lazy=True,

@@ -30,7 +30,7 @@ test('visual QA: student pages', async ({ page }, testInfo) => {
   await shoot(page, 'profile', testInfo);
 
   await page.goto('/simulations');
-  await expect(page.getByRole('heading', { name: 'Simulations' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Simulations & Topic Labs' })).toBeVisible();
   await shoot(page, 'simulations', testInfo);
 });
 
