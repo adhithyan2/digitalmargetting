@@ -25,7 +25,10 @@ def demo_config():
             {'role': a['role'], 'label': a['label'], 'email': a['email']}
             for a in DEMO_ACCOUNTS
         ] if enabled else [],
-        'note': ('Demo accounts for trying LASAK EDU. Disable '
+        'studentAllUnlocked': enabled,
+        'note': ('Demo accounts for trying LASAK EDU. The demo '
+                 'student has all 18 modules, topics, labs and '
+                 'simulations unlocked for testing. Disable '
                  'LASAK_DEMO_ACCOUNTS before a real pilot.'
                  if enabled else None),
     })

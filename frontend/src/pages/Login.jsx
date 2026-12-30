@@ -139,7 +139,7 @@ function Login() {
                     ))}
                   </div>
                   <p className="text-center mb-0 mt-2" style={{ fontSize: 12, color: '#475569' }}>
-                    Demo data only — progress may reset.
+                    Demo Student: all 18 modules unlocked for testing. Demo data only — progress may reset.
                   </p>
                 </div>
               )}

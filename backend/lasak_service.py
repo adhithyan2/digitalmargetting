@@ -216,7 +216,16 @@ def compute_states(student, course):
     Sequential unlocking: a module unlocks when the previous module is
     completed; a topic unlocks when its module is unlocked and the
     previous topic is completed.
+
+    Exception: the labelled demo student (LASAK_DEMO_ACCOUNTS=true)
+    has everything unlocked for end-to-end testing. Every lock check
+    in the platform (map, topics, labs, module simulations, Google
+    Ads, activities, assignments, Simulator Explore) derives from
+    these states, so this one bypass covers them all. Completed
+    states still reflect real progress.
     """
+    from lasak_demo import is_demo_student
+    unlock_all = is_demo_student(student)
     topic_prog, _ = _progress_maps(student)
     module_states, topic_states = {}, {}
     previous_module_complete = True
@@ -226,7 +235,7 @@ def compute_states(student, course):
                      if topic_prog.get(t.id)
                      and topic_prog[t.id].state == 'completed']
         module_complete = bool(topics) and len(completed) == len(topics)
-        unlocked = previous_module_complete
+        unlocked = unlock_all or previous_module_complete
         if module_complete:
             module_states[module.id] = 'completed'
         elif not unlocked:
@@ -240,7 +249,7 @@ def compute_states(student, course):
             prog = topic_prog.get(topic.id)
             if prog and prog.state == 'completed':
                 topic_states[topic.id] = 'completed'
-            elif unlocked and previous_topic_complete:
+            elif unlocked and (unlock_all or previous_topic_complete):
                 topic_states[topic.id] = 'current'
             else:
                 topic_states[topic.id] = 'locked'

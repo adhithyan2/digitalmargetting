@@ -31,4 +31,15 @@ test('demo login buttons and onboarding checklist', async ({ page, request }) =>
   if (process.env.DEMO_CAPTURE) {
     await page.screenshot({ path: `${DEMO_DIR}/30-onboarding.png` });
   }
+
+  // Demo student: every module unlocked for testing (World Map +
+  // Simulator Explore have no locked cards).
+  expect(config.studentAllUnlocked).toBe(true);
+  await page.goto('/map');
+  await expect(page.getByText('World Map').first()).toBeVisible();
+  await expect(page.locator('text=/Locked/')).toHaveCount(0);
+  await page.goto('/simulators');
+  await expect(page.getByText(/109|simulators/i).first()).toBeVisible();
+  await expect(page.locator('text=Complete the previous')).toHaveCount(0);
+  await expectNoHorizontalOverflow(page);
 });

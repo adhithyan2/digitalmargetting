@@ -27,6 +27,21 @@ def demo_enabled(env=None):
         'true', '1', 'yes')
 
 
+DEMO_STUDENT_EMAIL = 'demo.student@lasak.edu'
+
+
+def is_demo_student(student, env=None):
+    """True only for the labelled demo student while demo accounts are
+    enabled. That account gets every module/topic/lab/simulation
+    unlocked so the whole platform can be tested end to end; normal
+    students keep sequential unlocking. Turning the flag off (real
+    pilot) immediately restores normal locking for this account too."""
+    if student is None or not demo_enabled(env):
+        return False
+    email = (getattr(student, 'email', '') or '').strip().lower()
+    return email == DEMO_STUDENT_EMAIL
+
+
 def demo_password(env=None):
     env = os.environ if env is None else env
     return env.get('LASAK_DEMO_PASSWORD') or DEMO_DEFAULT_PASSWORD
