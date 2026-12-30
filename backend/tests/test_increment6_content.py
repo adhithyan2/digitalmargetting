@@ -3,7 +3,9 @@
 validation, and seed enrichment (Module 10 fact-check activity, boss
 activities for every module except the Module 06 simulation boss).
 
-Own minimal Flask app on a temp SQLite DB (same pattern as the
+Own minimal Flask app on an isolated DB
+(conftest.isolated_test_database_uri: temp SQLite by
+default, own PostgreSQL database when TEST_DATABASE_URL is set) (same pattern as the
 Increment 5 tests), seeded via ``seed_lasak`` which now also runs the
 Increment 6 seed enrichment.
 """
@@ -12,7 +14,7 @@ import uuid
 
 import pytest
 
-from conftest import auth_header
+from conftest import auth_header, isolated_test_database_uri
 
 _counter = itertools.count(9600)
 
@@ -35,7 +37,8 @@ def inc6_app(tmp_path_factory):
     flask_app = Flask(__name__)
     flask_app.config.update(
         TESTING=True,
-        SQLALCHEMY_DATABASE_URI=f'sqlite:///{tmp}/inc6.db',
+        SQLALCHEMY_DATABASE_URI=isolated_test_database_uri(
+            'inc6content', f'sqlite:///{tmp}/inc6.db'),
         SQLALCHEMY_TRACK_MODIFICATIONS=False,
         SECRET_KEY='test-only-secret-key-not-for-production',
         JWT_SECRET_KEY='test-only-jwt-secret-not-for-production',

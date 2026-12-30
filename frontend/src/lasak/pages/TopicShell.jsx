@@ -9,9 +9,10 @@ import { BookmarkToggle, useBookmarks } from '../components/StudentPolish';
 import { useLasakData } from '../hooks/useLasakData';
 import {
   completeTopicStep, getModule, getTopicActivities, getTopicDetail,
-  getStoredRole, isTrainerRole, saveTopicNotes,
+  getTopicLabs, getStoredRole, isTrainerRole, saveTopicNotes,
 } from '../services/lasakApi';
 import VideoPlayer from '../components/VideoPlayer';
+import PracticeBrandCard from '../components/PracticeBrandCard';
 
 // Topic learning shell (Increment 3). Each topic expands into its six steps
 // (learn → watch → explore → practice → challenge → results) with real
@@ -279,6 +280,62 @@ function NotesPanel({ topic, initialNotes }) {
   );
 }
 
+function TopicLabsSection({ topic, simulated }) {
+  const [state, setState] = useState({ status: 'idle', labs: [] });
+  useEffect(() => {
+    if (simulated || !topic?.id) return undefined;
+    let cancelled = false;
+    setState({ status: 'loading', labs: [] });
+    getTopicLabs(topic.id)
+      .then((res) => { if (!cancelled) setState({ status: 'ready', labs: Array.isArray(res.labs) ? res.labs : [] }); })
+      .catch(() => { if (!cancelled) setState({ status: 'error', labs: [] }); });
+    return () => { cancelled = true; };
+  }, [topic?.id, simulated]);
+
+  if (simulated || state.status === 'idle' || state.status === 'error' || (state.status === 'ready' && state.labs.length === 0)) {
+    return null;
+  }
+  return (
+    <div className="tw-mt-5 tw-rounded-lasak tw-border tw-border-solid tw-border-outlineVariant tw-bg-containerLow tw-p-4" aria-label={`Hands-on labs for ${topic.title}`}>
+      <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2 tw-mb-3">
+        <p className="tw-font-display tw-font-bold tw-flex-1">
+          <i className="bi bi-joystick tw-text-primary tw-mr-1.5" aria-hidden="true" />
+          Hands-On Topic Simulator Labs
+        </p>
+        <Chip icon="bi-flask" tone="tw-text-tertiary tw-border-tertiaryContainer">Simulated practice</Chip>
+      </div>
+      {state.status === 'loading' ? (
+        <LoadingSkeleton rows={1} label="Loading topic labs" />
+      ) : (
+        <ul className="tw-grid tw-gap-2.5 sm:tw-grid-cols-2">
+          {state.labs.map((lab) => (
+            <li key={lab.slug} className="tw-rounded-lasak tw-border tw-border-solid tw-border-outlineVariant tw-bg-container tw-p-3 tw-flex tw-flex-col tw-gap-2">
+              <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-1.5">
+                <Chip icon="bi-tools">{lab.labType}</Chip>
+                <Chip icon="bi-clock">{lab.estimatedMinutes} min</Chip>
+                <StatusChip status={lab.locked ? 'locked' : lab.completed ? 'passed' : 'available'} />
+              </div>
+              <p className="tw-font-semibold tw-text-sm">{lab.title}</p>
+              <p className="tw-text-xs tw-text-muted">
+                {lab.xpEarned}/{lab.xpReward} XP
+                {lab.bestScore != null ? ` · Best ${lab.bestScore}%` : ''}
+                {lab.contentStatus === 'draft' ? ' · Draft' : ''}
+              </p>
+              {!lab.locked && (
+                <div className="tw-mt-auto">
+                  <Button to={`/labs/${encodeURIComponent(lab.slug)}`} variant="primary" aria-label={`Open lab ${lab.title}`}>
+                    <i className="bi bi-play-fill" aria-hidden="true" /> {lab.attemptsCount > 0 ? 'Retry lab' : 'Start lab'}
+                  </Button>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 function TopicDetailPanel({
   topic, moduleId, simulated, completed, nextStep, pendingStep, onCompleteStep, initialStep = null,
 }) {
@@ -409,6 +466,8 @@ function TopicDetailPanel({
         )}
       </div>
 
+      <TopicLabsSection topic={topic} simulated={simulated} />
+
       <NotesPanel topic={topic} initialNotes={detail.data?.topic.notes || topic.notes || ''} />
     </div>
   );
@@ -523,6 +582,8 @@ export default function TopicShell() {
       </div>
 
       {notice && <div className="tw-mb-4"><Notice tone={notice.tone}>{notice.message}</Notice></div>}
+
+      {moduleCode === '01' && !simulated && <PracticeBrandCard />}
 
       <GlassCard aria-label="Learning steps" className="tw-mb-4">
         <h2 className="tw-font-display tw-text-xl tw-font-bold tw-mb-4">How This Module Works</h2>

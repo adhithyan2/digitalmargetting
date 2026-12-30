@@ -3,7 +3,7 @@ import itertools
 
 import pytest
 
-from conftest import auth_header
+from conftest import auth_header, isolated_test_database_uri
 
 _counter = itertools.count(1)
 
@@ -242,11 +242,11 @@ def test_migration_fresh_upgrade(tmp_path, monkeypatch):
     from sqlalchemy import create_engine, inspect
 
     backend_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    db_path = tmp_path / 'fresh.db'
-    monkeypatch.setenv('DATABASE_URL', f'sqlite:///{db_path}')
+    uri = isolated_test_database_uri('migration_fresh', f"sqlite:///{tmp_path / 'fresh.db'}")
+    monkeypatch.setenv('DATABASE_URL', uri)
     cfg = AlembicConfig(os.path.join(backend_dir, 'alembic.ini'))
     command.upgrade(cfg, 'head')
-    engine = create_engine(f'sqlite:///{db_path}')
+    engine = create_engine(uri)
     tables = set(inspect(engine).get_table_names())
     assert 'students' in tables and 'admin' in tables
     assert 'lasak_courses' in tables

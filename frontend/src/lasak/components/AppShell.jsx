@@ -26,6 +26,14 @@ const ADMIN_NAV = { to: '/lasak-admin', label: 'Admin', icon: 'bi-shield-lock' }
 const TRAINER_NAV = { to: '/trainer', label: 'Trainer', icon: 'bi-patch-check' };
 const PROFILE_NAV = { to: '/profile', label: 'Profile', icon: 'bi-person-circle' };
 
+function BrandMark() {
+  return (
+    <span className="tw-flex tw-shrink-0 tw-items-center tw-justify-center tw-w-10 tw-h-10 tw-rounded-xl tw-bg-primary tw-text-white tw-text-lg tw-shadow-glass" aria-hidden="true">
+      <i className="bi bi-mortarboard-fill" />
+    </span>
+  );
+}
+
 function NotificationsBell() {
   const [state, setState] = useState({ notifications: [], unreadCount: 0, simulated: true });
   const [open, setOpen] = useState(false);
@@ -72,17 +80,17 @@ function NotificationsBell() {
       <button type="button" onClick={() => setOpen((v) => !v)}
         aria-expanded={open} aria-haspopup="true"
         aria-label={state.unreadCount > 0 ? `Notifications, ${state.unreadCount} unread` : 'Notifications'}
-        className="tw-relative tw-inline-flex tw-items-center tw-justify-center tw-w-11 tw-h-11 tw-rounded-lasak tw-text-muted hover:tw-text-ink hover:tw-bg-container">
+        className="tw-relative tw-inline-flex tw-items-center tw-justify-center tw-w-11 tw-h-11 tw-rounded-xl tw-border tw-border-solid tw-border-outlineVariant tw-bg-surface tw-text-muted hover:tw-text-primary hover:tw-bg-[#EFF6FF]">
         <i className="bi bi-bell" aria-hidden="true" />
         {state.unreadCount > 0 && (
-          <span className="tw-absolute tw-top-1 tw-right-1 tw-min-w-[18px] tw-h-[18px] tw-px-1 tw-rounded-full tw-bg-secondaryContainer tw-text-white tw-text-[11px] tw-font-bold tw-flex tw-items-center tw-justify-center" aria-hidden="true">
+          <span className="tw-absolute tw--top-1 tw--right-1 tw-min-w-[18px] tw-h-[18px] tw-px-1 tw-rounded-full tw-bg-secondaryContainer tw-text-white tw-text-[11px] tw-font-bold tw-flex tw-items-center tw-justify-center" aria-hidden="true">
             {state.unreadCount > 9 ? '9+' : state.unreadCount}
           </span>
         )}
       </button>
       {open && (
         <div role="menu" aria-label="Notifications"
-          className="lasak-glass tw-absolute tw-right-0 tw-top-12 tw-z-40 tw-w-[320px] tw-max-w-[90vw] tw-rounded-lasakLg tw-shadow-glass tw-p-3">
+          className="lasak-glass tw-absolute tw-right-0 tw-top-12 tw-z-40 tw-w-[320px] tw-max-w-[90vw] tw-rounded-2xl tw-shadow-glass tw-p-3">
           <p className="tw-flex tw-items-center tw-px-1 tw-mb-2">
             <span className="tw-font-display tw-font-bold tw-flex-1">Notifications</span>
             <Link to="/notifications" onClick={() => setOpen(false)}
@@ -99,7 +107,7 @@ function NotificationsBell() {
                 <li key={n.id}>
                   <button type="button" onClick={() => handleRead(n)}
                     aria-label={`${n.title}${n.read ? '' : ' (unread — activate to mark read)'}`}
-                    className={`tw-w-full tw-text-left tw-rounded-lasak tw-px-3 tw-py-2 hover:tw-bg-container ${n.read ? 'tw-opacity-70' : ''}`}>
+                    className={`tw-w-full tw-text-left tw-rounded-xl tw-px-3 tw-py-2 hover:tw-bg-containerLow ${n.read ? 'tw-opacity-70' : ''}`}>
                     <span className="tw-flex tw-items-center tw-gap-2">
                       {!n.read && <span className="tw-w-2 tw-h-2 tw-rounded-full tw-bg-primary tw-shrink-0" aria-hidden="true" />}
                       <span className="tw-font-semibold tw-text-sm tw-flex-1">{n.title}</span>
@@ -152,63 +160,100 @@ export default function AppShell({ student, children }) {
     ...(!role || isAdminRole(role) ? [ADMIN_NAV] : []),
     PROFILE_NAV,
   ];
+  // Top-bar page title (plain text, not a heading: each page owns its h1).
+  const pageTitle = nav.find((item) => location.pathname === item.to
+    || location.pathname.startsWith(`${item.to}/`))?.label
+    || (location.pathname.startsWith('/learn/') ? 'Lesson'
+      : location.pathname.startsWith('/practice/') ? 'Practice'
+        : location.pathname.startsWith('/challenge/') ? 'Challenge'
+          : location.pathname.startsWith('/simulate/') ? 'Simulations'
+            : location.pathname.startsWith('/boss/') ? 'Boss Challenge'
+              : location.pathname.startsWith('/assignments/') ? 'Assignments'
+                : location.pathname.startsWith('/staff/') ? 'Staff'
+                  : 'LASAK EDU');
+  const initials = student?.name
+    ? student.name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('')
+    : '';
   return (
-    <div className="lasak-root">
-      <header className="tw-sticky tw-top-0 tw-z-30 tw-border-b tw-border-solid tw-border-outlineVariant tw-bg-surface/90 tw-backdrop-blur">
-        {/* Row 1: brand, course search, XP/streak, bell, logout. */}
-        <div className="tw-max-w-shell tw-mx-auto tw-px-4 sm:tw-px-6 tw-pt-3 tw-flex tw-items-center tw-gap-3">
-          <Link to="/dashboard" className="tw-font-display tw-font-bold tw-text-lg tw-tracking-tight tw-shrink-0 tw-min-h-[44px] tw-inline-flex tw-items-center" aria-label="LASAK EDU home">
-            <span className="tw-text-primary">LASAK</span>&nbsp;EDU
+    <div className="lasak-root tw-flex tw-flex-col lg:tw-grid lg:tw-grid-cols-[260px_minmax(0,1fr)] lg:tw-grid-rows-[auto_minmax(0,1fr)]">
+      {/* Sidebar (desktop) / horizontal nav row (mobile): one nav element so
+          links are never duplicated. Mobile order puts it under the top bar. */}
+      <aside className="tw-order-2 lg:tw-order-none lg:tw-row-span-2 tw-bg-surface tw-border-b lg:tw-border-b-0 lg:tw-border-r tw-border-solid tw-border-outlineVariant lg:tw-sticky lg:tw-top-0 lg:tw-h-screen lg:tw-overflow-y-auto">
+        <div className="tw-hidden lg:tw-flex tw-items-center tw-gap-3 tw-px-5 tw-pt-6 tw-pb-5">
+          <BrandMark />
+          <span className="tw-min-w-0">
+            <Link to="/dashboard" className="tw-font-display tw-font-bold tw-text-lg tw-tracking-tight tw-text-ink" aria-label="LASAK EDU home">
+              <span className="tw-text-primary">LASAK</span> EDU
+            </Link>
+            <span className="tw-block tw-text-xs tw-text-muted tw-leading-snug">Digital Marketing with AI Agents</span>
+          </span>
+        </div>
+        <nav aria-label="Primary"
+          className="lasak-nav-scroll tw-flex tw-flex-nowrap lg:tw-flex-col tw-gap-1 tw-px-3 tw-py-2 lg:tw-px-3 lg:tw-py-0 lg:tw-pb-6">
+          {nav.map((item) => (
+            <NavLink key={item.to} to={item.to}
+              className={({ isActive }) => `tw-inline-flex tw-items-center tw-gap-2.5 tw-shrink-0 tw-whitespace-nowrap tw-min-h-[44px] tw-px-3 tw-py-2 tw-rounded-xl tw-text-sm tw-font-semibold tw-transition-colors tw-duration-state ${isActive ? 'tw-bg-[#EFF6FF] tw-text-primary' : 'tw-text-[#475569] hover:tw-text-ink hover:tw-bg-containerLow'}`}>
+              <i className={`bi ${item.icon} tw-text-base`} aria-hidden="true" />
+              <span className="tw-flex-1">{item.label}</span>
+              {item.to === '/notifications' && unreadCount > 0 && (
+                <span className="tw-min-w-[18px] tw-h-[18px] tw-px-1 tw-rounded-full tw-bg-secondaryContainer tw-text-white tw-text-[11px] tw-font-bold tw-flex tw-items-center tw-justify-center"
+                  aria-label={`${unreadCount} unread`}>
+                  {unreadCount > 9 ? '9+' : unreadCount}
+                </span>
+              )}
+            </NavLink>
+          ))}
+        </nav>
+      </aside>
+
+      {/* Top bar: brand (mobile), page title, search, XP/streak, bell, user, logout. */}
+      <header className="tw-order-1 lg:tw-order-none tw-sticky tw-top-0 tw-z-30 tw-border-b tw-border-solid tw-border-outlineVariant tw-bg-surface/90 tw-backdrop-blur">
+        <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-3 tw-gap-y-2 tw-px-4 sm:tw-px-6 tw-py-3">
+          <Link to="/dashboard" className="tw-flex lg:tw-hidden tw-items-center tw-gap-2 tw-shrink-0 tw-min-h-[44px]" aria-label="LASAK EDU home">
+            <BrandMark />
+            <span className="tw-font-display tw-font-bold tw-text-base tw-tracking-tight tw-text-ink">
+              <span className="tw-text-primary">LASAK</span> EDU
+            </span>
           </Link>
+          <p className="tw-hidden lg:tw-block tw-font-display tw-font-bold tw-text-lg tw-text-ink tw-shrink-0">{pageTitle}</p>
           <form role="search" onSubmit={submitSearch}
-            className="tw-flex-1 tw-min-w-0 tw-max-w-md">
+            className="tw-order-3 tw-w-full sm:tw-order-none sm:tw-w-auto sm:tw-flex-1 tw-min-w-0 sm:tw-max-w-md">
             <label htmlFor="shell-course-search" className="tw-sr-only">Search the course</label>
             <span className="tw-relative tw-block">
               <i className="bi bi-search tw-absolute tw-left-3 tw-top-1/2 tw--translate-y-1/2 tw-text-muted tw-pointer-events-none" aria-hidden="true" />
               <input id="shell-course-search" type="search" value={searchDraft}
                 onChange={(e) => setSearchDraft(e.target.value)}
                 placeholder="Search topics…"
-                className="tw-w-full tw-min-h-[44px] tw-pl-9 tw-pr-3 tw-py-2 tw-rounded-lasak tw-border tw-border-solid tw-border-outlineVariant tw-bg-containerLow tw-text-ink tw-text-sm" />
+                className="tw-w-full tw-min-h-[44px] tw-pl-9 tw-pr-3 tw-py-2 tw-rounded-xl tw-border tw-border-solid tw-border-outlineVariant tw-bg-containerLow tw-text-ink tw-text-sm focus:tw-border-primary focus:tw-bg-surface" />
             </span>
           </form>
           <div className="tw-ml-auto tw-flex tw-items-center tw-gap-2 tw-shrink-0">
             {student && (
               <>
-                <span className="tw-hidden lg:tw-inline-flex">
-                  <Chip icon="bi-fire" tone="tw-text-gold tw-border-outlineVariant"><span className="tw-font-mono tw-tabular-nums">{student.streakDays}</span>-day streak</Chip>
+                <span className="tw-hidden xl:tw-inline-flex">
+                  <Chip icon="bi-fire" tone="tw-text-[#B45309] tw-border-[#FDE68A] tw-bg-[#FFFBEB]"><span><span className="tw-tabular-nums">{student.streakDays}</span>-day streak</span></Chip>
                 </span>
-                <span className="tw-hidden sm:tw-inline-flex">
-                  <Chip icon="bi-stars"><span className="tw-font-mono tw-tabular-nums">{student.xp.toLocaleString()}</span> XP · Lv <span className="tw-font-mono tw-tabular-nums">{student.level}</span></Chip>
+                <span className="tw-hidden md:tw-inline-flex">
+                  <Chip icon="bi-stars"><span className="tw-tabular-nums">{student.xp.toLocaleString()}</span> XP · Lv <span className="tw-tabular-nums">{student.level}</span></Chip>
                 </span>
               </>
             )}
             <NotificationsBell />
+            {student?.name && (
+              <span className="tw-hidden sm:tw-inline-flex tw-items-center tw-gap-2 tw-min-h-[44px] tw-pl-1 tw-pr-3 tw-py-1 tw-rounded-full tw-border tw-border-solid tw-border-outlineVariant tw-bg-surface">
+                <span className="tw-flex tw-items-center tw-justify-center tw-w-8 tw-h-8 tw-rounded-full tw-bg-primary tw-text-white tw-text-xs tw-font-bold" aria-hidden="true">{initials}</span>
+                <span className="tw-text-sm tw-font-semibold tw-text-ink tw-max-w-[140px] tw-truncate">{student.name}</span>
+              </span>
+            )}
             <button type="button" onClick={handleLogout} aria-label="Log out"
-              className="tw-inline-flex tw-items-center tw-gap-1.5 tw-min-h-[44px] tw-px-2.5 sm:tw-px-3 tw-rounded-lasak tw-text-sm tw-text-muted hover:tw-text-ink hover:tw-bg-container">
+              className="tw-inline-flex tw-items-center tw-gap-1.5 tw-min-h-[44px] tw-px-2.5 sm:tw-px-3 tw-rounded-xl tw-text-sm tw-font-semibold tw-text-muted hover:tw-text-ink hover:tw-bg-container">
               <i className="bi bi-box-arrow-right" aria-hidden="true" /><span className="tw-hidden md:tw-inline">Log out</span>
             </button>
           </div>
         </div>
-        {/* Row 2: primary nav as one intentional scrollable row — compact
-            items, no wrapping/overlap at 1280, 1024 or 390px. */}
-        <div className="tw-max-w-shell tw-mx-auto tw-px-4 sm:tw-px-6">
-          <nav aria-label="Primary" className="lasak-nav-scroll tw-flex tw-flex-nowrap tw-gap-1 tw-py-1.5">
-            {nav.map((item) => (
-              <NavLink key={item.to} to={item.to}
-                className={({ isActive }) => `tw-inline-flex tw-items-center tw-gap-1.5 tw-shrink-0 tw-whitespace-nowrap tw-min-h-[44px] tw-px-2.5 tw-py-2 tw-rounded-lasak tw-text-[13px] tw-font-semibold tw-transition-colors tw-duration-state ${isActive ? 'tw-bg-primaryContainer tw-text-white' : 'tw-text-muted hover:tw-text-ink hover:tw-bg-container'}`}>
-                <i className={`bi ${item.icon}`} aria-hidden="true" />{item.label}
-                {item.to === '/notifications' && unreadCount > 0 && (
-                  <span className="tw-min-w-[18px] tw-h-[18px] tw-px-1 tw-rounded-full tw-bg-secondaryContainer tw-text-white tw-text-[11px] tw-font-bold tw-flex tw-items-center tw-justify-center"
-                    aria-label={`${unreadCount} unread`}>
-                    {unreadCount > 9 ? '9+' : unreadCount}
-                  </span>
-                )}
-              </NavLink>
-            ))}
-          </nav>
-        </div>
       </header>
-      <main className="tw-max-w-shell tw-mx-auto tw-px-4 sm:tw-px-6 tw-py-6 tw-animate-lasakEnter">{children}</main>
+
+      <main className="tw-order-3 lg:tw-order-none tw-min-w-0 tw-w-full tw-max-w-[1280px] tw-mx-auto tw-px-4 sm:tw-px-6 tw-py-6 tw-animate-lasakEnter">{children}</main>
     </div>
   );
 }

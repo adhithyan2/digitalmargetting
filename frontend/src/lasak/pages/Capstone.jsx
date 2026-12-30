@@ -6,7 +6,8 @@ import {
 } from '../components/primitives';
 import { useLasakData } from '../hooks/useLasakData';
 import {
-  getCapstone, getStaffCapstoneQueue, getStoredRole, isStaffRole, reviewCapstone,
+  downloadOwnCapstoneFile, downloadStaffCapstoneFile, getCapstone,
+  getStaffCapstoneQueue, getStoredRole, isStaffRole, reviewCapstone,
   saveCapstoneDeliverable, submitCapstone, uploadCapstoneDeliverableFile,
 } from '../services/lasakApi';
 
@@ -18,6 +19,48 @@ import {
 const isDone = (status) => ['completed', 'complete', 'approved', 'submitted', 'done']
   .includes(String(status || '').toLowerCase());
 const hasContent = (d) => Boolean((d.text || '').trim() || (d.url || '').trim() || d.fileName);
+
+// Downloads a deliverable file as a blob (auth header required). Demo
+// preview explains instead of faking a file.
+function CapstoneFileButton({ deliverable, demo, onDownload }) {
+  const [downloading, setDownloading] = useState(false);
+  const [notice, setNotice] = useState(null);
+  if (!deliverable.hasFile && !deliverable.fileName) return null;
+  const handleDownload = async () => {
+    if (downloading) return;
+    setNotice(null);
+    if (demo) {
+      setNotice('Demo preview — sign in with live data to download the real file.');
+      return;
+    }
+    setDownloading(true);
+    try {
+      const { blob, filename } = await onDownload();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename || deliverable.fileName || `${deliverable.kind}-file`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch (downloadError) {
+      setNotice(`Download failed: ${downloadError?.message || 'something went wrong.'}`);
+    } finally {
+      setDownloading(false);
+    }
+  };
+  return (
+    <span className="tw-inline-grid tw-gap-1.5">
+      <Button variant="ghost" onClick={handleDownload} disabled={downloading}
+        aria-label={`Download file${deliverable.fileName ? ` ${deliverable.fileName}` : ''}`}>
+        <i className={`bi ${downloading ? 'bi-arrow-repeat tw-animate-spin' : 'bi-download'}`} aria-hidden="true" />
+        {downloading ? 'Downloading…' : `Download file${deliverable.fileName ? ` (${deliverable.fileName})` : ''}`}
+      </Button>
+      {notice && <span role="alert" className="tw-text-xs tw-text-error">{notice}</span>}
+    </span>
+  );
+}
 
 function DeliverableEditor({ deliverable, demo, locked, onSaved }) {
   const [text, setText] = useState(deliverable.text || '');
@@ -89,6 +132,8 @@ function DeliverableEditor({ deliverable, demo, locked, onSaved }) {
           <i className={`bi ${busy === 'upload' ? 'bi-arrow-repeat tw-animate-spin' : 'bi-upload'}`} aria-hidden="true" />
           {busy === 'upload' ? 'Uploading…' : 'Upload file'}
         </Button>
+        <CapstoneFileButton deliverable={deliverable} demo={demo}
+          onDownload={() => downloadOwnCapstoneFile(deliverable.kind)} />
       </div>
       {locked && (
         <p className="tw-text-sm tw-text-muted">
@@ -455,6 +500,12 @@ export function StaffCapstoneQueue() {
                               className="tw-text-sm tw-font-semibold tw-text-primary">
                               <i className="bi bi-box-arrow-up-right tw-mr-1.5" aria-hidden="true" />Open link
                             </a>
+                          </p>
+                        )}
+                        {(deliverable.hasFile || deliverable.fileName) && (
+                          <p className="tw-mt-2">
+                            <CapstoneFileButton deliverable={deliverable} demo={data.simulated}
+                              onDownload={() => downloadStaffCapstoneFile(selected.studentId, deliverable.kind)} />
                           </p>
                         )}
                         {!deliverable.text && !deliverable.url && !deliverable.fileName && (

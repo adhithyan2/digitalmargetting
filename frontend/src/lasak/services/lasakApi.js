@@ -1716,10 +1716,10 @@ export async function deletePrompt(promptId) {
   return fetchJson(`/lasak/prompts/${enc(promptId)}`, { method: 'DELETE' });
 }
 
-// Staff submission file download (blob, auth header) --------------------------
-export async function downloadStaffSubmissionFile(submissionId) {
+// Authenticated file download (blob, auth header) -----------------------------
+async function downloadFile(path, signInMessage) {
   const token = getToken();
-  if (!token) throw new LasakApiError('Sign in as staff to download submission files.', { reason: 'no-auth-token' });
+  if (!token) throw new LasakApiError(signInMessage, { reason: 'no-auth-token' });
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 30000);
   let response;
@@ -1746,6 +1746,22 @@ export async function downloadStaffSubmissionFile(submissionId) {
   const disposition = response.headers.get('content-disposition') || '';
   const match = disposition.match(/filename\*?=(?:UTF-8'')?"?([^";]+)"?/i);
   return { blob: await response.blob(), filename: match ? decodeURIComponent(match[1]) : null };
+}
+
+export async function downloadStaffSubmissionFile(submissionId) {
+  return downloadFile(`/lasak/staff/submissions/${enc(submissionId)}/file`,
+    'Sign in as staff to download submission files.');
+}
+
+export async function downloadOwnCapstoneFile(kind) {
+  return downloadFile(`/lasak/capstone/deliverables/${enc(kind)}/file`,
+    'Sign in to download your capstone file.');
+}
+
+export async function downloadStaffCapstoneFile(studentId, kind) {
+  return downloadFile(
+    `/lasak/staff/capstone/${enc(studentId)}/deliverables/${enc(kind)}/file`,
+    'Sign in as staff to download capstone files.');
 }
 
 // Admin -----------------------------------------------------------------------
@@ -1841,6 +1857,44 @@ export const getAdminSettings = () => adminRead('/lasak/admin/settings', { setti
 export const getAdminReports = () => adminRead('/lasak/admin/reports/summary', demoAdmin.reports,
   (payload) => ({ kpis: normalizeKpis(payload), note: str(payload.note), raw: payload }));
 export const getAdminAuditLog = () => adminRead('/lasak/admin/audit-log', { entries: demoAdmin.auditLog }, normalizeAudit);
+
+// Admin backup/restore (Increment 11). Status + archive list read together;
+// demo preview shows an empty, clearly simulated state. Mutations are real
+// API only and errors propagate — restore additionally requires the admin to
+// type RESTORE in the UI, which the API enforces again server-side.
+export async function getAdminBackups() {
+  try {
+    const [status, archives] = await Promise.all([
+      fetchJson('/lasak/admin/backup/status'),
+      fetchJson('/lasak/admin/backup/archives'),
+    ]);
+    return {
+      simulated: false, source: 'api',
+      dialect: status.dialect || 'unknown',
+      backupDirConfigured: Boolean(status.backupDirConfigured),
+      pgBinariesAvailable: status.pgBinariesAvailable ?? null,
+      archives: asArray(archives).map((a) => ({
+        filename: str(a.filename), kind: str(a.kind),
+        size: asNumber(a.size), createdAt: a.createdAt ?? null,
+      })),
+    };
+  } catch (error) {
+    if (error?.reason !== 'no-auth-token') throw error;
+    return {
+      simulated: true, source: 'demo', fallbackReason: fallbackReasonOf(error),
+      dialect: 'unknown', backupDirConfigured: false,
+      pgBinariesAvailable: null, archives: [],
+    };
+  }
+}
+export const createAdminBackup = () => fetchJson('/lasak/admin/backup', { method: 'POST', body: {} });
+export const verifyAdminBackup = (filename) => fetchJson('/lasak/admin/backup/verify', {
+  method: 'POST', body: { filename },
+});
+export const restoreAdminBackup = (filename, { allowDifferentDatabase = false } = {}) => fetchJson(
+  '/lasak/admin/backup/restore',
+  { method: 'POST', body: { filename, confirm: 'RESTORE', allowDifferentDatabase } },
+);
 
 // Admin mutations: real API only, errors propagate.
 export async function createAdminStaff({ name, email, password, role = 'staff' }) {
@@ -2091,6 +2145,7 @@ const normalizeDeliverable = (d, i = 0) => {
     text: str(raw.text ?? raw.body ?? raw.bodyMd ?? raw.content),
     url: str(raw.url ?? raw.link),
     fileName: raw.fileName ?? raw.file_name ?? null,
+    hasFile: Boolean(raw.hasFile ?? raw.has_file ?? raw.fileName ?? raw.file_name),
     feedback: raw.feedback ?? null,
     updatedAt: raw.updatedAt ?? raw.updated_at ?? null,
   };
@@ -3407,4 +3462,52 @@ export async function saveLessonVideoProgress(lessonId, {
     },
   });
   return { simulated: false, video: normalizeLessonVideo(payload, lessonId), percent };
+}
+
+// --- Topic Simulator Labs & Practice Brand (Modules 01-03 chunk 1) ---------
+// All lab writes (brand save, attempt submit) are real-API only; XP and
+// scoring are strictly server-authoritative.
+
+export async function getPracticeBrand() {
+  return fetchJson('/lasak/practice-brand');
+}
+
+export async function savePracticeBrand(brand) {
+  return fetchJson('/lasak/practice-brand', { method: 'PUT', body: brand });
+}
+
+export async function getLabs(filters = {}) {
+  const qs = new URLSearchParams();
+  if (filters.moduleId != null) qs.set('moduleId', String(filters.moduleId));
+  if (filters.moduleNumber != null) qs.set('moduleNumber', String(filters.moduleNumber));
+  if (filters.topicId != null) qs.set('topicId', String(filters.topicId));
+  if (filters.labType) qs.set('labType', String(filters.labType));
+  const suffix = qs.toString() ? `?${qs.toString()}` : '';
+  return fetchJson(`/lasak/labs${suffix}`);
+}
+
+export async function getTopicLabs(topicId) {
+  return fetchJson(`/lasak/topics/${encodeURIComponent(topicId)}/labs`);
+}
+
+export async function getLab(slugOrId) {
+  return fetchJson(`/lasak/labs/${encodeURIComponent(slugOrId)}`);
+}
+
+export async function previewLab(slugOrId, inputs) {
+  return fetchJson(`/lasak/labs/${encodeURIComponent(slugOrId)}/preview`, {
+    method: 'POST',
+    body: { inputs },
+  });
+}
+
+export async function submitLabAttempt(slugOrId, submission) {
+  return fetchJson(`/lasak/labs/${encodeURIComponent(slugOrId)}/attempts`, {
+    method: 'POST',
+    body: { submission },
+  });
+}
+
+export async function getLabAttempts(slugOrId) {
+  return fetchJson(`/lasak/labs/${encodeURIComponent(slugOrId)}/attempts`);
 }

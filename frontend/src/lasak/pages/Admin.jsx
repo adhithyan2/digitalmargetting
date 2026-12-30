@@ -6,10 +6,11 @@ import {
   handleTabListKeyDown,
 } from '../components/primitives';
 import {
-  assignStaffToStudent, createAdminStaff, getAdminAuditLog, getAdminBadges, getAdminContent,
-  getAdminCurriculum, getAdminOverview, getAdminReports, getAdminSettings,
-  getAdminStaff, getAdminStudents, getStoredRole, isAdminRole, updateAdminBadge,
-  updateAdminModule, updateAdminSettings, updateAdminTopic,
+  assignStaffToStudent, createAdminBackup, createAdminStaff, getAdminAuditLog, getAdminBackups,
+  getAdminBadges, getAdminContent, getAdminCurriculum, getAdminOverview, getAdminReports,
+  getAdminSettings, getAdminStaff, getAdminStudents, getStoredRole, isAdminRole,
+  restoreAdminBackup, updateAdminBadge, updateAdminModule, updateAdminSettings,
+  updateAdminTopic, verifyAdminBackup,
 } from '../services/lasakApi';
 import AdminContent from './AdminContent';
 
@@ -26,6 +27,7 @@ const TABS = [
   { key: 'settings', label: 'Settings', icon: 'bi-gear', load: getAdminSettings },
   { key: 'reports', label: 'Reports', icon: 'bi-bar-chart', load: getAdminReports },
   { key: 'audit', label: 'Audit log', icon: 'bi-list-check', load: getAdminAuditLog },
+  { key: 'backups', label: 'Backups', icon: 'bi-database-down', load: getAdminBackups },
 ];
 
 function TabError({ error, onRetry }) {
@@ -453,6 +455,123 @@ function SettingsForm({ settings, busy, onSave }) {
   );
 }
 
+function BackupsPanel({ data, busy, runMutation, reload, setNotice }) {
+  const [restoreTarget, setRestoreTarget] = useState(null);
+  const [confirmText, setConfirmText] = useState('');
+  const [allowDifferent, setAllowDifferent] = useState(false);
+  const formatSize = (bytes) => (bytes >= 1024 * 1024
+    ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+    : `${Math.max(1, Math.round(bytes / 1024))} KB`);
+  return (
+    <div className="tw-grid tw-gap-4">
+      <GlassCard aria-label="Database backup">
+        <h2 className="tw-font-display tw-text-xl tw-font-bold tw-mb-2">Database backup</h2>
+        <p className="tw-text-sm tw-text-muted tw-mb-4">
+          Database: <strong>{data.dialect}</strong>
+          {data.dialect === 'postgresql' && (
+            <> · pg_dump/pg_restore {data.pgBinariesAvailable ? 'available' : 'NOT available on the server — backups will fail until installed or LASAK_PG_BIN_DIR is set'}</>
+          )}
+          {!data.backupDirConfigured && <> · backup directory is not configured on the server</>}
+        </p>
+        <Button disabled={Boolean(busy) || !data.backupDirConfigured}
+          onClick={() => runMutation('create-backup',
+            () => createAdminBackup(),
+            'Backup created and verified.',
+            () => reload('backups'))}>
+          <i className="bi bi-database-down" aria-hidden="true" /> {busy === 'create-backup' ? 'Backing up…' : 'Create backup now'}
+        </Button>
+      </GlassCard>
+
+      <GlassCard aria-label="Backup archives">
+        <h2 className="tw-font-display tw-text-xl tw-font-bold tw-mb-4">Archives ({data.archives.length})</h2>
+        {data.archives.length === 0 ? (
+          <EmptyState icon="bi-archive" title="No backups yet" message="Create the first backup above. Archives are checksum-verified before any restore." />
+        ) : (
+          <ScrollRegion label="Backup archives table (scrollable)">
+            <table className="tw-w-full tw-text-sm tw-min-w-[640px]">
+              <thead>
+                <tr className="tw-text-left tw-text-muted tw-border-b tw-border-solid tw-border-outlineVariant">
+                  <th scope="col" className="tw-py-2 tw-pr-3 tw-font-semibold">Archive</th>
+                  <th scope="col" className="tw-py-2 tw-pr-3 tw-font-semibold">Kind</th>
+                  <th scope="col" className="tw-py-2 tw-pr-3 tw-font-semibold">Size</th>
+                  <th scope="col" className="tw-py-2 tw-pr-3 tw-font-semibold">Created</th>
+                  <th scope="col" className="tw-py-2 tw-font-semibold">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.archives.map((archive) => (
+                  <tr key={archive.filename} className="tw-border-b tw-border-solid tw-border-outlineVariant/60">
+                    <td className="tw-py-3 tw-pr-3 tw-font-semibold">{archive.filename}</td>
+                    <td className="tw-py-3 tw-pr-3 tw-text-muted">{archive.kind}</td>
+                    <td className="tw-py-3 tw-pr-3 tw-text-muted">{formatSize(archive.size)}</td>
+                    <td className="tw-py-3 tw-pr-3 tw-text-muted">{archive.createdAt ? new Date(archive.createdAt).toLocaleString() : '—'}</td>
+                    <td className="tw-py-3">
+                      <span className="tw-flex tw-flex-wrap tw-gap-2">
+                        <Button variant="ghost" disabled={Boolean(busy)}
+                          onClick={() => runMutation(`verify-${archive.filename}`,
+                            () => verifyAdminBackup(archive.filename),
+                            `${archive.filename} verified OK.` )}>
+                          <i className="bi bi-patch-check" aria-hidden="true" /> Verify
+                        </Button>
+                        <Button variant="ghost" disabled={Boolean(busy)}
+                          onClick={() => { setRestoreTarget(archive.filename); setConfirmText(''); setAllowDifferent(false); }}>
+                          <i className="bi bi-arrow-counterclockwise" aria-hidden="true" /> Restore…
+                        </Button>
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </ScrollRegion>
+        )}
+      </GlassCard>
+
+      {restoreTarget && (
+        <GlassCard aria-label="Confirm restore" role="alert">
+          <h2 className="tw-font-display tw-text-xl tw-font-bold tw-mb-2">
+            <i className="bi bi-exclamation-triangle tw-text-error" aria-hidden="true" /> Restore {restoreTarget}?
+          </h2>
+          <p className="tw-text-sm tw-text-muted tw-mb-4">
+            This replaces the live database with the archive contents. The archive is
+            checksum-verified first, but current data after the backup will be lost.
+            Use a maintenance window and stop other app instances first.
+          </p>
+          <form className="tw-grid tw-gap-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (confirmText !== 'RESTORE') {
+                setNotice({ tone: 'error', message: 'Type RESTORE exactly to confirm the restore.' });
+                return;
+              }
+              runMutation('restore-backup',
+                () => restoreAdminBackup(restoreTarget, { allowDifferentDatabase: allowDifferent }),
+                `Restored from ${restoreTarget}.`,
+                async () => { setRestoreTarget(null); await reload('backups'); });
+            }}>
+            <Field label="Type RESTORE to confirm" htmlFor="restore-confirm">
+              <TextInput id="restore-confirm" value={confirmText} autoComplete="off"
+                onChange={(e) => setConfirmText(e.target.value)} placeholder="RESTORE" />
+            </Field>
+            <label className="tw-flex tw-items-center tw-gap-2 tw-text-sm tw-min-h-[44px]">
+              <input type="checkbox" className="tw-w-5 tw-h-5" checked={allowDifferent}
+                onChange={(e) => setAllowDifferent(e.target.checked)} />
+              Archive was taken from a different database name (explicit override)
+            </label>
+            <div className="tw-flex tw-flex-wrap tw-gap-2">
+              <Button type="submit" disabled={Boolean(busy) || confirmText !== 'RESTORE'}>
+                <i className="bi bi-arrow-counterclockwise" aria-hidden="true" /> {busy === 'restore-backup' ? 'Restoring…' : 'Restore now'}
+              </Button>
+              <Button type="button" variant="ghost" disabled={Boolean(busy)}
+                onClick={() => setRestoreTarget(null)}>Cancel</Button>
+            </div>
+          </form>
+        </GlassCard>
+      )}
+    </div>
+  );
+}
+
 function AdminTabContent({ tab, data, cache, busy, runMutation, reload, setNotice }) {
   const [staffForm, setStaffForm] = useState({ name: '', email: '', password: '', role: 'staff' });
   const [assignment, setAssignment] = useState({ staffId: '', studentId: '' });
@@ -641,6 +760,12 @@ function AdminTabContent({ tab, data, cache, busy, runMutation, reload, setNotic
               () => reload('settings'));
           }} />
       </GlassCard>
+    );
+  }
+  if (tab === 'backups') {
+    return (
+      <BackupsPanel data={data} busy={busy} runMutation={runMutation}
+        reload={reload} setNotice={setNotice} />
     );
   }
   if (tab === 'audit') {

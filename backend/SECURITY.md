@@ -182,11 +182,14 @@ keys (double submit awards once).
   `REDIS_URL` is set (`redis` optional/lazy, fake-client tested),
   in-memory fallback on absence/failure (degraded, logged).
 - **Storage**: `backend/storage.py` — local default, S3-compatible
-  via `STORAGE_BACKEND=s3`/`S3_BUCKET` (`boto3` optional/lazy, mock
-  tested), strict key validation + safe join. Wired into tutor image
-  upload/serve/delete. Generated/edited tutor images still write to
-  the local `instance/generated_images` dir (serve falls back to it),
-  so on ephemeral hosts they do not survive restarts.
+  via `STORAGE_BACKEND=s3` + `S3_BUCKET` (`boto3` in requirements
+  since Increment 9, lazy import, fake-client tested; no live S3
+  verification), strict key validation + safe join. Wired into tutor
+  image upload/generate/edit/serve/delete and, via
+  `backend/lasak_storage.py`, LASAK assignment/capstone uploads +
+  staff file download (DB `file_path` shape/owner validated, legacy
+  local files still readable). On ephemeral hosts, configure S3 or
+  a persistent disk — local default does not survive restarts.
 - **Headers/logging/health**: security headers on every response
   (nosniff, frame deny, referrer/permissions policy, CSP, COOP; HSTS
   in production/behind https), `X-Request-ID` echo/generation,
@@ -210,8 +213,8 @@ keys (double submit awards once).
   policy (403). No dependency versions were changed. Before release:
   run both audits in CI, and consider pinning the loose floors
   (`requests>=`, `Pillow>=`, `pypdf>=`, `groq>=`, `psycopg2-binary>=`)
-  to tested versions. Optional `redis`/`boto3` are commented in
-  requirements, not installed by default.
+  to tested versions. `redis`/`boto3` joined requirements in
+  Increment 9 and should be included in the next audit run.
 
 ### Remaining gaps after Increment 6
 
@@ -219,8 +222,6 @@ keys (double submit awards once).
 - JWT in web storage, no refresh rotation; httpOnly cookies + CSRF
   still a future step. Frontend Markdown/AI rendering sanitisation
   is the frontend worker's scope — verify before release.
-- Generated/edited tutor images local-only (above); LASAK assignment
-  uploads have their own local path (not storage.py) — unify.
 - Upload content-type sniffing beyond extension allowlists.
 - Pickle ML models, import-time side effects (unchanged).
 - CSP allows inline styles + https img/font/connect for the current

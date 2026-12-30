@@ -8,8 +8,9 @@ import {
 } from '../components/primitives';
 import { useLasakData } from '../hooks/useLasakData';
 import {
-  getSimulationAttempt, getSimulationScenario, getSimulations, submitSimulation,
+  getLabs, getSimulationAttempt, getSimulationScenario, getSimulations, submitSimulation,
 } from '../services/lasakApi';
+import PracticeBrandCard from '../components/PracticeBrandCard';
 
 // Increment 5: simulations hub + generic (adaptive) simulator.
 // Each engine's scenario shape varies, so the builder renders whatever the
@@ -33,6 +34,21 @@ const simPath = (slug) => (slug === 'google-ads' || slug === 'google_ads'
 
 export function SimulationsHub() {
   const { status, data, error, retry } = useLasakData(getSimulations);
+  const [topicLabs, setTopicLabs] = useState({ status: 'loading', labs: [], brand: null });
+  const [moduleFilter, setModuleFilter] = useState('all');
+
+  React.useEffect(() => {
+    let cancelled = false;
+    getLabs()
+      .then((res) => {
+        if (!cancelled) setTopicLabs({ status: 'ready', labs: Array.isArray(res.labs) ? res.labs : [], brand: res.brand || null });
+      })
+      .catch(() => {
+        if (!cancelled) setTopicLabs({ status: 'error', labs: [], brand: null });
+      });
+    return () => { cancelled = true; };
+  }, []);
+
   if (status === 'loading') return <AppShell><LoadingSkeleton rows={4} label="Loading simulations" /></AppShell>;
   if (status === 'error') return <AppShell><ErrorState message={error?.message} onRetry={retry} /></AppShell>;
 
@@ -44,11 +60,16 @@ export function SimulationsHub() {
       description: 'Build a simulated search campaign: keywords, budget, bidding and ad assets.',
     });
   }
+  const modNumbers = [...new Set(topicLabs.labs.map((l) => l.moduleNumber).filter((n) => n != null))].sort((a, b) => a - b);
+  const visibleLabs = moduleFilter === 'all'
+    ? topicLabs.labs
+    : topicLabs.labs.filter((l) => String(l.moduleNumber) === String(moduleFilter));
+
   return (
     <AppShell>
       <div className="tw-flex tw-flex-wrap tw-items-start tw-gap-3 tw-mb-6">
         <div className="tw-flex-1 tw-min-w-[220px]">
-          <h1 className="tw-font-display tw-text-3xl sm:tw-text-4xl tw-font-bold">Simulations</h1>
+          <h1 className="tw-font-display tw-text-3xl sm:tw-text-4xl tw-font-bold">Simulations &amp; Topic Labs</h1>
           <p className="tw-text-muted tw-mt-1">
             Practise real marketing decisions in simulated scenarios — no real ad spend, no real accounts.
           </p>
@@ -60,6 +81,61 @@ export function SimulationsHub() {
           <Notice tone="info">Simulated demo preview — sign in with live data to see your real unlock state and submit attempts.</Notice>
         </div>
       )}
+
+      {data.source !== 'demo' && (
+        <PracticeBrandCard brand={topicLabs.brand} compact />
+      )}
+
+      {topicLabs.status === 'ready' && topicLabs.labs.length > 0 && (
+        <section className="tw-mb-8" aria-label="Topic simulator labs">
+          <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2 tw-mb-3">
+            <h2 className="tw-font-display tw-text-2xl tw-font-bold tw-flex-1">Topic Practice Labs</h2>
+            <div className="tw-flex tw-flex-wrap tw-gap-1.5">
+              <button type="button" onClick={() => setModuleFilter('all')}
+                className={`tw-px-3 tw-py-1.5 tw-rounded-full tw-text-xs tw-font-semibold tw-border tw-border-solid ${moduleFilter === 'all' ? 'tw-bg-primaryContainer tw-text-white tw-border-primary' : 'tw-bg-container tw-text-muted tw-border-outlineVariant'}`}>
+                All ({topicLabs.labs.length})
+              </button>
+              {modNumbers.map((num) => (
+                <button key={num} type="button" onClick={() => setModuleFilter(String(num))}
+                  className={`tw-px-3 tw-py-1.5 tw-rounded-full tw-text-xs tw-font-semibold tw-border tw-border-solid ${String(moduleFilter) === String(num) ? 'tw-bg-primaryContainer tw-text-white tw-border-primary' : 'tw-bg-container tw-text-muted tw-border-outlineVariant'}`}>
+                  Module {String(num).padStart(2, '0')}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="tw-grid tw-gap-4 sm:tw-grid-cols-2 lg:tw-grid-cols-3 tw-items-stretch">
+            {visibleLabs.map((lab) => (
+              <GlassCard key={lab.slug} className="tw-flex tw-flex-col tw-gap-2.5" aria-label={lab.title}>
+                <p className="tw-flex tw-flex-wrap tw-items-center tw-gap-1.5">
+                  <Chip icon="bi-collection">M{String(lab.moduleNumber).padStart(2, '0')}</Chip>
+                  <Chip icon="bi-tools">{lab.labType}</Chip>
+                  <Chip icon="bi-clock">{lab.estimatedMinutes} min</Chip>
+                  <Chip icon="bi-pencil">Draft</Chip>
+                </p>
+                <h3 className="tw-font-display tw-text-lg tw-font-bold">{lab.title}</h3>
+                <p className="tw-text-xs tw-text-muted tw-flex-1">{lab.topicTitle}</p>
+                <p className="tw-flex tw-flex-wrap tw-items-center tw-gap-1.5">
+                  <SimulatedDataBadge />
+                  <StatusChip status={lab.locked ? 'locked' : lab.completed ? 'passed' : 'available'} />
+                  <Chip icon="bi-stars">{lab.xpEarned}/{lab.xpReward} XP</Chip>
+                  {lab.bestScore != null && <Chip icon="bi-trophy">Best {lab.bestScore}%</Chip>}
+                </p>
+                {lab.locked ? (
+                  <p className="tw-text-xs tw-text-muted">{lab.lockMessage || 'Complete earlier topics to unlock.'}</p>
+                ) : (
+                  <div>
+                    <Button to={`/labs/${encodeURIComponent(lab.slug)}`} aria-label={`Open ${lab.title}`}>
+                      <i className="bi bi-play-fill" aria-hidden="true" /> {lab.attemptsCount > 0 ? 'Retry lab' : 'Start lab'}
+                    </Button>
+                  </div>
+                )}
+              </GlassCard>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <h2 className="tw-font-display tw-text-2xl tw-font-bold tw-mb-3">Module Capstone Simulations</h2>
       {simulations.length === 0 ? (
         <GlassCard><EmptyState icon="bi-joystick" title="No simulations yet" message="Simulations will appear here once published." /></GlassCard>
       ) : (

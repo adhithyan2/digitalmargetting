@@ -1,16 +1,16 @@
 import React from 'react';
-import { Button, Chip, GlassCard } from './primitives';
+import { Button, Chip, GlassCard, StatusChip } from './primitives';
 import { BookmarkToggle, useBookmarks } from './StudentPolish';
 
 const STATE_META = {
-  completed: { icon: 'bi-check-lg', label: 'Completed', ring: 'tw-border-success tw-text-success tw-bg-container' },
-  current: { icon: 'bi-play-fill', label: 'Current module', ring: 'tw-border-primary tw-text-primary tw-bg-primaryContainer/30 tw-animate-lasakPulse' },
-  locked: { icon: 'bi-lock-fill', label: 'Locked', ring: 'tw-border-outlineVariant tw-text-muted tw-bg-surface' },
+  completed: { icon: 'bi-check-lg', label: 'Completed', pill: 'completed', tile: 'tw-bg-[#DCFCE7] tw-text-[#15803D]' },
+  current: { icon: 'bi-play-fill', label: 'Current module', pill: 'in_progress', tile: 'tw-bg-[#FEF3C7] tw-text-[#B45309] tw-animate-lasakPulse' },
+  locked: { icon: 'bi-lock-fill', label: 'Locked', pill: 'locked', tile: 'tw-bg-container tw-text-muted' },
   // Backend contract: state 'boss' means the boss module is UNLOCKED/current
   // (selectable, Start Learning works). A locked boss module arrives as
   // state 'locked' with isBoss: true.
-  boss: { icon: 'bi-trophy-fill', label: 'Boss challenge — unlocked', ring: 'tw-border-gold tw-text-gold tw-bg-container tw-shadow-goldGlow tw-animate-lasakPulse' },
-  lockedBoss: { icon: 'bi-trophy-fill', label: 'Locked boss challenge', ring: 'tw-border-gold tw-text-gold tw-bg-surface' },
+  boss: { icon: 'bi-trophy-fill', label: 'Boss challenge — unlocked', pill: 'in_progress', tile: 'tw-bg-[#FFFBEB] tw-text-gold tw-animate-lasakPulse' },
+  lockedBoss: { icon: 'bi-trophy-fill', label: 'Locked boss challenge', pill: 'locked', tile: 'tw-bg-[#FFFBEB] tw-text-gold' },
 };
 
 export function LevelNode({ module: m, selected, onSelect }) {
@@ -25,20 +25,21 @@ export function LevelNode({ module: m, selected, onSelect }) {
       aria-label={`Module ${m.code}: ${m.title}. ${meta.label}.${locked ? ` ${reason}` : ''}`}
       title={locked ? reason : undefined}
       onClick={() => !locked && onSelect(m)}
-      className={`tw-w-full tw-text-left tw-flex tw-items-center tw-gap-3 tw-min-h-[64px] tw-p-3 tw-rounded-lasakLg tw-border tw-border-solid tw-transition-colors tw-duration-state ${selected ? 'tw-border-primary tw-bg-containerHigh tw-shadow-glow' : 'tw-border-outlineVariant tw-bg-containerLow'} ${locked ? 'tw-opacity-60' : 'hover:tw-border-primary hover:tw-bg-container'}`}>
-      <span className={`tw-flex tw-shrink-0 tw-items-center tw-justify-center tw-w-12 tw-h-12 tw-rounded-full tw-border-2 tw-border-solid tw-text-lg ${meta.ring}`} aria-hidden="true">
-        <i className={`bi ${meta.icon}`} />
+      className={`tw-w-full tw-h-full tw-text-left tw-flex tw-flex-col tw-gap-2 tw-p-5 tw-rounded-2xl tw-border tw-border-solid tw-shadow-glass tw-transition-colors tw-duration-state ${selected ? 'tw-border-primary tw-bg-[#EFF6FF] tw-shadow-glow' : 'tw-border-outlineVariant tw-bg-surface'} ${locked ? 'tw-opacity-75' : 'hover:tw-border-[#BFDBFE] hover:tw-bg-[#F8FAFF]'}`}>
+      <span className="tw-flex tw-items-center tw-justify-between tw-gap-2">
+        <span className={`tw-flex tw-shrink-0 tw-items-center tw-justify-center tw-w-11 tw-h-11 tw-rounded-xl tw-text-lg ${meta.tile}`} aria-hidden="true">
+          <i className={`bi ${meta.icon}`} />
+        </span>
+        <StatusChip status={meta.pill} />
       </span>
-      <span className="tw-min-w-0 tw-flex-1">
-        <span className="tw-block tw-font-mono tw-text-xs tw-text-muted">Module {m.code} · {meta.label}</span>
-        <span className="tw-block tw-font-display tw-font-semibold tw-leading-snug">{m.title}</span>
-        <span className="tw-block tw-text-xs tw-text-muted">{m.subtitle}</span>
-      </span>
-      <span className="tw-shrink-0 tw-text-right">
-        <span className="tw-block tw-text-gold tw-text-sm" aria-label={`${m.stars} of 3 stars`}>
+      <span className="tw-block tw-text-xs tw-font-bold tw-tracking-wide tw-text-primary">Module {m.code}</span>
+      <span className="tw-block tw-font-display tw-font-bold tw-text-ink tw-leading-snug">{m.title}</span>
+      {m.subtitle && <span className="tw-block tw-text-sm tw-text-muted">{m.subtitle}</span>}
+      <span className="tw-mt-auto tw-pt-2 tw-flex tw-items-center tw-justify-between tw-gap-2">
+        <span className="tw-text-gold tw-text-sm" aria-label={`${m.stars} of 3 stars`}>
           {[1, 2, 3].map((s) => <i key={s} className={`bi ${s <= m.stars ? 'bi-star-fill' : 'bi-star'}`} aria-hidden="true" />)}
         </span>
-        <span className="tw-block tw-font-mono tw-text-xs tw-text-muted tw-tabular-nums">{m.xpReward} XP</span>
+        <span className="tw-text-xs tw-font-semibold tw-text-muted tw-tabular-nums">{m.xpReward} XP</span>
       </span>
     </button>
   );
@@ -47,17 +48,17 @@ export function LevelNode({ module: m, selected, onSelect }) {
 export function PhaseCard({ phase, selectedId, onSelect }) {
   const done = phase.modules.filter((m) => m.state === 'completed').length;
   return (
-    <GlassCard aria-label={`Phase ${phase.order}: ${phase.title}`}>
-      <div className="tw-flex tw-flex-wrap tw-items-baseline tw-justify-between tw-gap-2 tw-mb-4">
-        <h2 className="tw-font-display tw-text-xl tw-font-bold"><span className="tw-text-secondary tw-font-mono tw-text-sm tw-mr-2">PHASE {phase.order}</span>{phase.title}</h2>
-        <span className="tw-text-xs tw-text-muted tw-font-mono tw-tabular-nums">{done}/{phase.modules.length} modules complete</span>
+    <section aria-label={`Phase ${phase.order}: ${phase.title}`}>
+      <div className="tw-flex tw-flex-wrap tw-items-baseline tw-justify-between tw-gap-2 tw-mb-3">
+        <h2 className="tw-font-display tw-text-lg tw-font-bold tw-text-ink"><span className="tw-text-primary tw-text-sm tw-font-bold tw-tracking-wide tw-mr-2">PHASE {phase.order}</span>{phase.title}</h2>
+        <span className="tw-text-xs tw-text-muted tw-tabular-nums">{done}/{phase.modules.length} modules complete</span>
       </div>
-      <ol className="tw-grid tw-gap-3">
+      <ol className="tw-grid tw-gap-4 sm:tw-grid-cols-2">
         {phase.modules.map((m) => (
-          <li key={m.id}><LevelNode module={m} selected={m.id === selectedId} onSelect={onSelect} /></li>
+          <li key={m.id} className="tw-min-w-0"><LevelNode module={m} selected={m.id === selectedId} onSelect={onSelect} /></li>
         ))}
       </ol>
-    </GlassCard>
+    </section>
   );
 }
 
@@ -82,21 +83,21 @@ export function TopicPanel({ module: m, onClose }) {
     <GlassCard aria-label={`Module ${m.code} details`} className="tw-shadow-glass">
       <div className="tw-flex tw-items-start tw-justify-between tw-gap-3">
         <div>
-          <p className="tw-font-mono tw-text-xs tw-text-muted">Module {m.code} · {m.subtitle}</p>
-          <h2 className="tw-font-display tw-text-xl tw-font-bold tw-leading-snug tw-mt-1">{m.title}</h2>
+          <p className="tw-text-xs tw-font-bold tw-tracking-wide tw-text-primary">Module {m.code}{m.subtitle ? ` · ${m.subtitle}` : ""}</p>
+          <h2 className="tw-font-display tw-text-xl tw-font-bold tw-text-ink tw-leading-snug tw-mt-1">{m.title}</h2>
         </div>
         {onClose && (
           <button type="button" onClick={onClose} aria-label="Close module details"
-            className="tw-flex tw-items-center tw-justify-center tw-w-11 tw-h-11 tw-rounded-lasak tw-text-muted hover:tw-text-ink hover:tw-bg-containerHigh">
+            className="tw-flex tw-shrink-0 tw-items-center tw-justify-center tw-w-11 tw-h-11 tw-rounded-xl tw-text-muted hover:tw-text-ink hover:tw-bg-container">
             <i className="bi bi-x-lg" aria-hidden="true" />
           </button>
         )}
       </div>
       <div className="tw-flex tw-flex-wrap tw-gap-2 tw-mt-3">
-        <Chip icon="bi-clock"><span className="tw-font-mono tw-tabular-nums">~{totalMinutes}</span> min</Chip>
-        <Chip icon="bi-stars"><span className="tw-font-mono tw-tabular-nums">{m.xpReward}</span> XP</Chip>
-        <Chip icon="bi-list-check"><span className="tw-font-mono tw-tabular-nums">{topics.length}</span> topics</Chip>
-        {m.state === 'boss' && <Chip icon="bi-trophy-fill" tone="tw-text-gold tw-border-gold">Boss challenge</Chip>}
+        <Chip icon="bi-clock"><span className="tw-tabular-nums">~{totalMinutes}</span> min</Chip>
+        <Chip icon="bi-stars"><span className="tw-tabular-nums">{m.xpReward}</span> XP</Chip>
+        <Chip icon="bi-list-check"><span className="tw-tabular-nums">{topics.length}</span> topics</Chip>
+        {m.state === 'boss' && <Chip icon="bi-trophy-fill" tone="tw-text-[#B45309] tw-border-[#FDE68A] tw-bg-[#FFFBEB]">Boss challenge</Chip>}
       </div>
       {topics.length === 0 && <p className="tw-text-sm tw-text-muted tw-mt-4">No topics published for this module yet.</p>}
       <ol className="tw-grid tw-gap-4 tw-mt-5">
@@ -104,8 +105,8 @@ export function TopicPanel({ module: m, onClose }) {
           <li key={t.id} className="tw-border-t tw-border-solid tw-border-outlineVariant tw-pt-3">
             <div className="tw-flex tw-flex-wrap tw-items-start tw-gap-2">
               <p className="tw-font-semibold tw-text-sm tw-flex-1 tw-min-w-[160px]">
-                <span className="tw-font-mono tw-text-muted tw-mr-2">{i + 1}.</span>{t.title}
-                <span className="tw-font-mono tw-text-xs tw-text-muted tw-ml-2 tw-tabular-nums">{t.estMinutes} min · {t.xpReward} XP</span>
+                <span className="tw-font-bold tw-text-primary tw-mr-2">{i + 1}.</span>{t.title}
+                <span className="tw-text-xs tw-font-semibold tw-text-muted tw-ml-2 tw-tabular-nums">{t.estMinutes} min · {t.xpReward} XP</span>
               </p>
               <BookmarkToggle topicId={t.id} topicTitle={t.title}
                 bookmarksState={bookmarksState} compact />
@@ -123,7 +124,7 @@ export function TopicPanel({ module: m, onClose }) {
       {locked ? (
         <>
           <button type="button" disabled aria-disabled="true" title={lockedReason}
-            className="tw-w-full tw-mt-5 tw-inline-flex tw-items-center tw-justify-center tw-gap-2 tw-min-h-[44px] tw-px-5 tw-py-2 tw-rounded-lasak tw-font-semibold tw-text-sm tw-border tw-border-solid tw-border-outlineVariant tw-text-muted tw-opacity-70">
+            className="tw-w-full tw-mt-5 tw-inline-flex tw-items-center tw-justify-center tw-gap-2 tw-min-h-[44px] tw-px-5 tw-py-2 tw-rounded-xl tw-font-semibold tw-text-sm tw-bg-container tw-text-muted">
             <i className="bi bi-lock-fill" aria-hidden="true" /> Locked
           </button>
           <p className="tw-text-xs tw-text-muted tw-mt-2">{lockedReason}</p>
