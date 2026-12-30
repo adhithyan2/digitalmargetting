@@ -54,3 +54,7 @@
 .lasak-root[data-theme="dark"] .tw-text-ink { color: #F1F5F9 !important; }
 .lasak-root[data-theme="dark"] .tw-text-muted, .lasak-root[data-theme="dark"] .tw-text-\[\#475569\] { color: #94A3B8 !important; }
 .lasak-root[data-theme="dark"] .tw-border-outlineVariant { border-color: #334155 !important; }
+/* Inc19: top bar uses tw-bg-surface/90, which the rule above misses —
+   it stayed light in dark theme and hid the page title. */
+.lasak-root[data-theme="dark"] header { background-color: rgba(30, 41, 59, 0.92) !important; }
+.lasak-root[data-theme="dark"] .tw-bg-\[\#EFF6FF\] { background-color: #1E3A5F !important; }

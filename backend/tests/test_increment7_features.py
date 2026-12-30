@@ -308,9 +308,11 @@ def test_insights_shape_continue_recommendations_streak_achievements(
     resp = client7.get('/api/lasak/student/insights', headers=headers)
     assert resp.status_code == 200, resp.get_json()
     payload = resp.get_json()
+    # Increment 16 added recentSimulationResults + remedialPractice.
     assert set(payload) == {'continueLearning',
                             'weakSkillRecommendations',
-                            'streakCalendar', 'achievementHistory'}
+                            'streakCalendar', 'achievementHistory',
+                            'recentSimulationResults', 'remedialPractice'}
     calendar = payload['streakCalendar']
     assert len(calendar) == 28
     assert calendar[-1]['date'] == datetime.utcnow().date().isoformat()

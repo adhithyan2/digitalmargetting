@@ -175,6 +175,8 @@ the Render/Vercel dashboard or a secret manager.
 | `GROQ_WHISPER_MODEL` | `whisper-large-v3-turbo` | Transcription model. |
 | `TUTOR_IMAGE_URL_TEMPLATE` | built-in | Tutor image URL template. |
 | `SMTP_PORT` | `587` | With SMTP vars above. |
+| `LASAK_EMAIL_NOTIFICATIONS` | `false` | Also email in-app notifications (needs SMTP). |
+| `LASAK_ADMIN_EMAIL`, `LASAK_ADMIN_PASSWORD`, `LASAK_ADMIN_NAME` | unset | One-time platform-admin bootstrap on seed; password never overwritten, no default. Unset after first boot. |
 | `LOG_LEVEL` | `INFO` | Structured JSON logs to stdout. |
 | `MAX_CONTENT_LENGTH` | `33554432` (32 MB) | Max request body. |
 | `STORAGE_BACKEND` | `local` | `local` or `s3`. Local on Render is ephemeral — see uploads note. |

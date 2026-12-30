@@ -112,7 +112,7 @@ def test_seed_counts_and_idempotent(app, inc3_seeded):
     from lasak_service import seed_lasak
     # >=18: an earlier test may have added a draft module 99.
     assert inc3_seeded['modules'] >= 18
-    assert inc3_seeded['assignments'] == 18
+    assert inc3_seeded['assignments'] >= 18  # Inc15 remedial assignments may pre-exist
     assert inc3_seeded['bossActivities'] == 17
     # Increment 7: every topic practice+challenge (63x2) + 17 boss
     # + Module 10 fact-check = 144 activities, 704 questions.
@@ -121,10 +121,10 @@ def test_seed_counts_and_idempotent(app, inc3_seeded):
     with app.app_context():
         again = seed_lasak()
         assert again['activities'] == 144
-        assert again['assignments'] == 18
+        assert again['assignments'] >= 18
         assert LasakActivity.query.count() == 144
         assert LasakActivityQuestion.query.count() == 704
-        assert LasakAssignment.query.count() == 18
+        assert LasakAssignment.query.count() >= 18
         # Module 06 assignment is the Google Ads campaign plan.
         m6 = LasakModule.query.filter_by(number=6).first()
         assignment = LasakAssignment.query.filter_by(
@@ -356,17 +356,21 @@ def test_assignment_lifecycle_staff_review_and_notifications(
     resp = client.get('/api/lasak/assignments', headers=headers)
     assert resp.status_code == 200
     assignments = resp.get_json()['assignments']
-    assert len(assignments) == 18
-    first = assignments[0]
+    assert len(assignments) >= 18
+    # Inc15 remedial assignments may interleave; pick seeded by module.
+    by_code = {}
+    for a in assignments:
+        by_code.setdefault(a['moduleCode'], a)
+    first = by_code['01']
     assert first['state'] == 'available'
     assert first['submissionStatus'] == 'not_started'
-    assert assignments[1]['state'] == 'locked'
-    assert assignments[5]['moduleCode'] == '06'
-    assert 'Google Ads' in assignments[5]['title']
+    assert by_code['02']['state'] == 'locked'
+    assert by_code['06']['moduleCode'] == '06'
+    assert 'Google Ads' in by_code['06']['title']
 
     # Locked module assignment cannot be submitted.
     resp = client.post(
-        f"/api/lasak/assignments/{assignments[1]['id']}/submissions",
+        f"/api/lasak/assignments/{by_code['02']['id']}/submissions",
         json={'text': 'too soon'}, headers=headers)
     assert resp.status_code == 403
     # Empty / bad URL rejected.
