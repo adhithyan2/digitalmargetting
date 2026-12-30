@@ -1826,10 +1826,10 @@ LABS_04_06 = [
             ],
         },
         'tasks': [
-            'Write 4 DISTINCT headlines (each 8–30 chars): Keyword/Brand, Benefit, Offer/Number, and CTA.',
-            'Write 2 compelling descriptions (each 40–90 chars) with a clear offer and action verb.',
-            'Pick a clean short display path slug.',
-            'Select the 4+ ad assets/extensions that make your search ad larger and more useful.',
+            'Write 10 DISTINCT headlines (each 8–30 chars): keyword, benefit, offer, proof, CTA and more angles.',
+            'Write 4 compelling descriptions (each 40–90 chars) with a clear offer and action verb.',
+            'Pin your keyword headline to position 1 and your CTA headline to position 2.',
+            'Write 2 sitelinks and 2 callouts (each ≤ 25 chars), pick a display path, and select helpful ad assets.',
         ],
         'inputs_schema': [
             {
@@ -1865,6 +1865,54 @@ LABS_04_06 = [
                 'maxChars': 30,
             },
             {
+                'id': 'headline_5',
+                'type': 'text',
+                'label': 'Headline 5 — Trust / Proof (≤ 30 chars)',
+                'placeholder': 'Distinct angle, max 30 chars',
+                'minChars': 8,
+                'maxChars': 30,
+            },
+            {
+                'id': 'headline_6',
+                'type': 'text',
+                'label': 'Headline 6 — Location / Near Me (≤ 30 chars)',
+                'placeholder': 'Distinct angle, max 30 chars',
+                'minChars': 8,
+                'maxChars': 30,
+            },
+            {
+                'id': 'headline_7',
+                'type': 'text',
+                'label': 'Headline 7 — Price Anchor (≤ 30 chars)',
+                'placeholder': 'Distinct angle, max 30 chars',
+                'minChars': 8,
+                'maxChars': 30,
+            },
+            {
+                'id': 'headline_8',
+                'type': 'text',
+                'label': 'Headline 8 — Urgency (≤ 30 chars)',
+                'placeholder': 'Distinct angle, max 30 chars',
+                'minChars': 8,
+                'maxChars': 30,
+            },
+            {
+                'id': 'headline_9',
+                'type': 'text',
+                'label': 'Headline 9 — Audience (≤ 30 chars)',
+                'placeholder': 'Distinct angle, max 30 chars',
+                'minChars': 8,
+                'maxChars': 30,
+            },
+            {
+                'id': 'headline_10',
+                'type': 'text',
+                'label': 'Headline 10 — Differentiator (≤ 30 chars)',
+                'placeholder': 'Distinct angle, max 30 chars',
+                'minChars': 8,
+                'maxChars': 30,
+            },
+            {
                 'id': 'display_path',
                 'type': 'text',
                 'label': 'Display URL path (short, lowercase)',
@@ -1892,6 +1940,78 @@ LABS_04_06 = [
                 'maxChars': 90,
             },
             {
+                'id': 'description_3',
+                'type': 'textarea',
+                'label': 'Description 3 — Proof / Trust (40–90 chars)',
+                'rows': 2,
+                'placeholder': 'Reviews, ratings or guarantees that reduce risk for {audience}.',
+                'minChars': 40,
+                'maxChars': 90,
+            },
+            {
+                'id': 'description_4',
+                'type': 'textarea',
+                'label': 'Description 4 — Location / Urgency (40–90 chars)',
+                'rows': 2,
+                'placeholder': 'Serving {city} today — limited slots, book before they fill.',
+                'minChars': 40,
+                'maxChars': 90,
+            },
+            {
+                'id': 'pin_position_1',
+                'type': 'single_choice',
+                'label': 'Pin which headline to position 1 (always shows first)?',
+                'options': [
+                    {'value': 'headline_1', 'label': 'Headline 1 — Keyword / Brand'},
+                    {'value': 'headline_3', 'label': 'Headline 3 — Offer / Price'},
+                    {'value': 'headline_4', 'label': 'Headline 4 — Action CTA'},
+                    {'value': 'none', 'label': 'Do not pin anything'},
+                ],
+            },
+            {
+                'id': 'pin_position_2',
+                'type': 'single_choice',
+                'label': 'Pin which headline to position 2?',
+                'options': [
+                    {'value': 'headline_4', 'label': 'Headline 4 — Action CTA'},
+                    {'value': 'headline_2', 'label': 'Headline 2 — Key Benefit / Proof'},
+                    {'value': 'headline_1', 'label': 'Headline 1 — Keyword / Brand'},
+                    {'value': 'none', 'label': 'Do not pin anything'},
+                ],
+            },
+            {
+                'id': 'sitelink_1',
+                'type': 'text',
+                'label': 'Sitelink 1 text (≤ 25 chars)',
+                'placeholder': 'e.g. View Pricing',
+                'minChars': 4,
+                'maxChars': 25,
+            },
+            {
+                'id': 'sitelink_2',
+                'type': 'text',
+                'label': 'Sitelink 2 text (≤ 25 chars)',
+                'placeholder': 'e.g. Read Reviews',
+                'minChars': 4,
+                'maxChars': 25,
+            },
+            {
+                'id': 'callout_1',
+                'type': 'text',
+                'label': 'Callout 1 text (≤ 25 chars)',
+                'placeholder': 'e.g. Free Trial',
+                'minChars': 4,
+                'maxChars': 25,
+            },
+            {
+                'id': 'callout_2',
+                'type': 'text',
+                'label': 'Callout 2 text (≤ 25 chars)',
+                'placeholder': 'e.g. Open All Days',
+                'minChars': 4,
+                'maxChars': 25,
+            },
+            {
                 'id': 'ad_assets',
                 'type': 'checklist',
                 'label': 'Select ALL helpful Google Ads Assets (extensions) for a local business',
@@ -1910,8 +2030,8 @@ LABS_04_06 = [
             'criteria': [
                 {
                     'key': 'headline_limits',
-                    'label': '4 Headlines Within 30-Char Limit',
-                    'max': 30,
+                    'label': 'Core Headlines Within 30-Char Limit',
+                    'max': 20,
                     'pass_feedback': 'Every headline fits cleanly inside Google\'s 30-character limit.',
                     'checks': [
                         {'type': 'length_range', 'field': 'headline_1', 'min': 8, 'max': 30, 'weight': 1, 'tip': 'Keep Headline 1 between 8 and 30 characters.'},
@@ -1923,7 +2043,7 @@ LABS_04_06 = [
                 {
                     'key': 'headline_variety',
                     'label': 'Headline Distinctness & CTA',
-                    'max': 20,
+                    'max': 15,
                     'pass_feedback': 'Distinct headline mix with strong action CTA.',
                     'checks': [
                         {
@@ -1944,12 +2064,14 @@ LABS_04_06 = [
                 },
                 {
                     'key': 'descriptions',
-                    'label': '2 Descriptions Within 90-Char Limit',
-                    'max': 30,
+                    'label': 'Descriptions Within 90-Char Limit',
+                    'max': 20,
                     'pass_feedback': 'Crisp, persuasive descriptions under 90 characters each.',
                     'checks': [
                         {'type': 'length_range', 'field': 'description_1', 'min': 40, 'max': 90, 'weight': 1, 'tip': 'Keep Description 1 between 40 and 90 characters.'},
                         {'type': 'length_range', 'field': 'description_2', 'min': 40, 'max': 90, 'weight': 1, 'tip': 'Keep Description 2 between 40 and 90 characters.'},
+                        {'type': 'length_range', 'field': 'description_3', 'min': 40, 'max': 90, 'weight': 1, 'tip': 'Keep Description 3 between 40 and 90 characters.'},
+                        {'type': 'length_range', 'field': 'description_4', 'min': 40, 'max': 90, 'weight': 1, 'tip': 'Keep Description 4 between 40 and 90 characters.'},
                         {
                             'type': 'contains_any',
                             'field': 'description_2',
@@ -1960,9 +2082,45 @@ LABS_04_06 = [
                     ],
                 },
                 {
+                    'key': 'extra_headlines',
+                    'label': 'Full RSA: 10 Distinct Headlines',
+                    'max': 15,
+                    'pass_feedback': 'Full 10-headline RSA with distinct angles for Google to test.',
+                    'checks': [
+                        {
+                            'type': 'field_count_filled',
+                            'fields': ['headline_5', 'headline_6', 'headline_7', 'headline_8', 'headline_9', 'headline_10'],
+                            'min_chars': 8,
+                            'weight': 1,
+                            'tip': 'Fill Headlines 5–10 (8–30 chars each) — a full RSA gives Google 10 headlines to combine.',
+                        },
+                        {
+                            'type': 'distinct_fields',
+                            'fields': ['headline_1', 'headline_2', 'headline_3', 'headline_4', 'headline_5', 'headline_6', 'headline_7', 'headline_8', 'headline_9', 'headline_10'],
+                            'min_chars': 8,
+                            'weight': 1,
+                            'tip': 'Make all 10 headlines distinct — duplicates waste RSA combinations.',
+                        },
+                    ],
+                },
+                {
+                    'key': 'pinning_and_asset_text',
+                    'label': 'Pinning + Sitelink/Callout Copy',
+                    'max': 15,
+                    'pass_feedback': 'Keyword headline pinned first, CTA second, with crisp sitelinks and callouts.',
+                    'checks': [
+                        {'type': 'equals', 'field': 'pin_position_1', 'expected': 'headline_1', 'weight': 1, 'tip': 'Pin Headline 1 (keyword/brand) to position 1 so the ad always matches the search.'},
+                        {'type': 'equals', 'field': 'pin_position_2', 'expected': 'headline_4', 'weight': 1, 'tip': 'Pin Headline 4 (CTA) to position 2 so the action is always visible.'},
+                        {'type': 'length_range', 'field': 'sitelink_1', 'min': 4, 'max': 25, 'weight': 1, 'tip': 'Sitelink 1 must be 4–25 characters.'},
+                        {'type': 'length_range', 'field': 'sitelink_2', 'min': 4, 'max': 25, 'weight': 1, 'tip': 'Sitelink 2 must be 4–25 characters.'},
+                        {'type': 'length_range', 'field': 'callout_1', 'min': 4, 'max': 25, 'weight': 1, 'tip': 'Callout 1 must be 4–25 characters.'},
+                        {'type': 'length_range', 'field': 'callout_2', 'min': 4, 'max': 25, 'weight': 1, 'tip': 'Callout 2 must be 4–25 characters.'},
+                    ],
+                },
+                {
                     'key': 'ad_assets_pick',
                     'label': 'Ad Assets / Extensions Selection',
-                    'max': 20,
+                    'max': 15,
                     'pass_feedback': 'Great — sitelinks, callouts, call and location assets lift CTR.',
                     'checks': [
                         {

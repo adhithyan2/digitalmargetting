@@ -816,7 +816,7 @@ export function GoogleAdsResults() {
         <StatCard icon="bi-graph-up-arrow" label="ROAS" value={`${fmt(metrics.roas, 2)}×`} hint={`CPA ${fmt(metrics.cpa, 2)} · Revenue ${fmt(metrics.revenue, 2)}`} />
       </div>
 
-      <OptimisationDiagnosisPanel metrics={metrics} summary={{ monthlyBudget: 20000 }} />
+      <OptimisationDiagnosisPanel attemptId={attempt.id} />
       <div className="tw-grid tw-gap-4 lg:tw-grid-cols-2 tw-items-start">
         <div className="tw-grid tw-gap-4">
           <GlassCard aria-label="Daily performance chart">

@@ -1267,6 +1267,16 @@ export async function simulateSearchTerms(body) {
   return fetchJson('/lasak/simulations/google-ads/search-terms', { method: 'POST', body });
 }
 
+// Increment 22 optimisation-challenge loop — real API only.
+export async function getOptimisationChallenge(attemptId) {
+  return fetchJson(`/lasak/simulations/google-ads/attempts/${encodeURIComponent(attemptId)}/optimisation-challenge`);
+}
+export async function submitOptimisationChallenge(attemptId, decisions) {
+  return fetchJson(`/lasak/simulations/google-ads/attempts/${encodeURIComponent(attemptId)}/optimisation-challenge`, {
+    method: 'POST', body: { decisions },
+  });
+}
+
 // Boss --------------------------------------------------------------------------
 export async function getModuleBoss(moduleId) {
   try {

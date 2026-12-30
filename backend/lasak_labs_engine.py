@@ -671,14 +671,18 @@ def _simulate_metrics(lab, inputs, ctx, score_hint=None):
 
     if kind == 'search_ad_preview':
         raw_headlines = [
-            _str(inputs.get('headline_1')),
-            _str(inputs.get('headline_2')),
-            _str(inputs.get('headline_3')),
-            _str(inputs.get('headline_4')),
+            _str(inputs.get(f'headline_{i}')) for i in range(1, 11)
         ]
+        # Pinned headlines lead the preview combination, as in Google Ads.
+        pinned = []
+        for pin_field in ('pin_position_1', 'pin_position_2'):
+            pin = _str(inputs.get(pin_field))
+            if pin.startswith('headline_'):
+                idx = int(pin.split('_')[1]) - 1
+                if 0 <= idx < len(raw_headlines) and raw_headlines[idx]:
+                    pinned.append(raw_headlines[idx])
         raw_descs = [
-            _str(inputs.get('description_1')),
-            _str(inputs.get('description_2')),
+            _str(inputs.get(f'description_{i}')) for i in range(1, 5)
         ]
         assets = inputs.get('ad_assets') if isinstance(inputs.get('ad_assets'), list) else []
         match_map = inputs.get('match_map') if isinstance(inputs.get('match_map'), dict) else {}
@@ -693,7 +697,7 @@ def _simulate_metrics(lab, inputs, ctx, score_hint=None):
         distinct_h = len({h['text'].lower() for h in headlines})
 
         if headlines or descs:
-            strength_pts = h_ok * 15 + d_ok * 18 + (10 if distinct_h >= 4 else 0) + min(18, len(assets) * 4)
+            strength_pts = h_ok * 8 + d_ok * 9 + (10 if distinct_h >= 8 else 5 if distinct_h >= 4 else 0) + min(18, len(assets) * 4) + (6 if len(pinned) == 2 else 0)
             strength_pts -= sum(10 for h in headlines if h['len'] > 30)
             strength_pts -= sum(10 for d in descs if d['len'] > 90)
             strength_pts = max(5, min(100, strength_pts))
@@ -712,9 +716,13 @@ def _simulate_metrics(lab, inputs, ctx, score_hint=None):
                 'previewCard': {
                     'type': 'search_ad',
                     'url': f'www.{domain_slug}.in/{display_path}',
-                    'headlines': headlines if headlines else [{'text': '(Add RSA headlines ≤ 30 chars)', 'len': 0, 'ok': False}],
+                    'headlines': ([{'text': t, 'len': len(t), 'ok': 6 <= len(t) <= 30, 'pinned': True} for t in pinned]
+                                  + [h for h in headlines if h['text'] not in pinned]) if headlines else [{'text': '(Add RSA headlines ≤ 30 chars)', 'len': 0, 'ok': False}],
                     'descriptions': descs if descs else [{'text': '(Add descriptions ≤ 90 chars)', 'len': 0, 'ok': False}],
-                    'assets': [a.replace('_', ' ').title() for a in assets[:6]],
+                    'assets': ([_str(inputs.get(f)) for f in
+                                ('sitelink_1', 'sitelink_2', 'callout_1', 'callout_2')
+                                if _str(inputs.get(f))]
+                               + [a.replace('_', ' ').title() for a in assets[:6]])[:8],
                     'adStrength': strength_label,
                     'matchCount': len([v for v in match_map.values() if _str(v)]),
                     'negativeCount': len(neg_kws),

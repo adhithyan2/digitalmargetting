@@ -420,9 +420,16 @@ function LivePreviewPanel({ preview, loading }) {
           </div>
           <p className="tw-text-xs tw-text-success tw-truncate">{card.url}</p>
           <p className="tw-text-sm tw-font-semibold tw-text-primary tw-leading-snug">
-            {(card.headlines || []).map((h) => h.text).join(' | ')}
+            {(card.headlines || []).slice(0, 3).map((h) => h.text).join(' | ')}
           </p>
-          {(card.descriptions || []).map((d, idx) => (
+          {(card.headlines || []).length > 3 && (
+            <p className="tw-text-[11px] tw-text-muted">
+              +{card.headlines.length - 3} more headlines rotate in
+              combinations{(card.headlines || []).some((h) => h.pinned)
+                ? ' · pinned headlines always lead' : ''}
+            </p>
+          )}
+          {(card.descriptions || []).slice(0, 2).map((d, idx) => (
             <p key={idx} className="tw-text-xs tw-text-muted tw-leading-snug">{d.text}</p>
           ))}
           {Array.isArray(card.assets) && card.assets.length > 0 && (
