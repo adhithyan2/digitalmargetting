@@ -49,3 +49,15 @@ test('capture demo screenshots 21-26', async ({ page }) => {
   await page.waitForTimeout(1200);
   await page.screenshot({ path: `${DEMO_DIR}/25-staff-assistant.png` });
 });
+
+test('capture world map upgrade 27-28', async ({ page }) => {
+  test.skip(!process.env.DEMO_CAPTURE, 'set DEMO_CAPTURE=1 to capture');
+  test.setTimeout(120000);
+  await loginAsStudent(page);
+  await page.goto('/map');
+  await expect(page.getByRole('heading', { name: 'World Map' })).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+  await page.waitForTimeout(800);
+  const suffix = page.viewportSize().width < 640 ? '28-world-map-mobile.png' : '27-world-map-upgrade.png';
+  await page.screenshot({ path: `${DEMO_DIR}/${suffix}` });
+});

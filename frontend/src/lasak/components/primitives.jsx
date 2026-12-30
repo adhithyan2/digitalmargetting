@@ -8,14 +8,14 @@ export function GlassCard({ children, className = '', as: Tag = 'section', ...re
 export function Button({ children, to, variant = 'primary', className = '', ...rest }) {
   const styles = {
     primary: 'tw-bg-primary tw-text-white tw-shadow-glass hover:tw-bg-[#1D4ED8]',
-    ghost: 'tw-bg-surface tw-border tw-border-solid tw-border-outlineVariant tw-text-ink hover:tw-border-[#BFDBFE] hover:tw-bg-[#EFF6FF] hover:tw-text-primary',
+    ghost: 'tw-bg-surface tw-border tw-border-solid tw-border-outlineVariant tw-text-ink hover:tw-border-[#BFDBFE] hover:tw-bg-[#EEF2FF] hover:tw-text-primary',
     gold: 'tw-bg-gold tw-text-white hover:tw-bg-[#B45309]',
   }[variant];
   const cls = `tw-inline-flex tw-items-center tw-justify-center tw-gap-2 tw-min-h-[44px] tw-px-5 tw-py-2 tw-rounded-xl tw-font-semibold tw-text-sm tw-transition-colors tw-duration-state disabled:tw-opacity-50 ${styles} ${className}`;
   return to ? <Link to={to} className={cls} {...rest}>{children}</Link> : <button type="button" className={cls} {...rest}>{children}</button>;
 }
 
-export function Chip({ icon, children, tone = 'tw-text-primary tw-border-[#BFDBFE] tw-bg-[#EFF6FF]' }) {
+export function Chip({ icon, children, tone = 'tw-text-primary tw-border-[#BFDBFE] tw-bg-[#EEF2FF]' }) {
   return (
     <span className={`tw-inline-flex tw-items-center tw-gap-1.5 tw-px-3 tw-py-1 tw-rounded-full tw-border tw-border-solid tw-text-xs tw-font-semibold ${tone}`}>
       {icon && <i className={`bi ${icon}`} aria-hidden="true" />}{children}
@@ -46,7 +46,7 @@ export function DataSourceBadge({ simulated, fallbackReason }) {
 export function StatCard({ icon, label, value, hint }) {
   return (
     <GlassCard className="tw-flex tw-items-center tw-gap-4">
-      <span className="tw-flex tw-shrink-0 tw-items-center tw-justify-center tw-w-11 tw-h-11 tw-rounded-xl tw-bg-[#EFF6FF] tw-text-primary tw-text-xl" aria-hidden="true"><i className={`bi ${icon}`} /></span>
+      <span className="tw-flex tw-shrink-0 tw-items-center tw-justify-center tw-w-11 tw-h-11 tw-rounded-xl tw-bg-[#EEF2FF] tw-text-primary tw-text-xl" aria-hidden="true"><i className={`bi ${icon}`} /></span>
       <span className="tw-min-w-0">
         <span className="tw-block tw-text-xs tw-font-semibold tw-text-muted">{label}</span>
         <span className="tw-block tw-font-display tw-text-2xl tw-font-bold tw-text-ink tw-tabular-nums tw-leading-tight">{value}</span>
@@ -180,7 +180,7 @@ export function Notice({ tone = 'error', children }) {
   const styles = tone === 'success'
     ? 'tw-border-[#BBF7D0] tw-text-[#15803D] tw-bg-[#F0FDF4]'
     : tone === 'info'
-      ? 'tw-border-[#BFDBFE] tw-text-primary tw-bg-[#EFF6FF]'
+      ? 'tw-border-[#BFDBFE] tw-text-primary tw-bg-[#EEF2FF]'
       : 'tw-border-[#FECACA] tw-text-[#B91C1C] tw-bg-[#FEF2F2]';
   return (
     <div role={tone === 'error' ? 'alert' : 'status'}

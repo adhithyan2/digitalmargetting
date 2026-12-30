@@ -82,7 +82,7 @@ function NotificationsBell() {
       <button type="button" onClick={() => setOpen((v) => !v)}
         aria-expanded={open} aria-haspopup="true"
         aria-label={state.unreadCount > 0 ? `Notifications, ${state.unreadCount} unread` : 'Notifications'}
-        className="tw-relative tw-inline-flex tw-items-center tw-justify-center tw-w-11 tw-h-11 tw-rounded-xl tw-border tw-border-solid tw-border-outlineVariant tw-bg-surface tw-text-muted hover:tw-text-primary hover:tw-bg-[#EFF6FF]">
+        className="tw-relative tw-inline-flex tw-items-center tw-justify-center tw-w-11 tw-h-11 tw-rounded-xl tw-border tw-border-solid tw-border-outlineVariant tw-bg-surface tw-text-muted hover:tw-text-primary hover:tw-bg-[#EEF2FF]">
         <i className="bi bi-bell" aria-hidden="true" />
         {state.unreadCount > 0 && (
           <span className="tw-absolute tw--top-1 tw--right-1 tw-min-w-[18px] tw-h-[18px] tw-px-1 tw-rounded-full tw-bg-secondaryContainer tw-text-white tw-text-[11px] tw-font-bold tw-flex tw-items-center tw-justify-center" aria-hidden="true">
@@ -164,17 +164,6 @@ export default function AppShell({ student, children }) {
     ...(!role || isAdminRole(role) ? [ADMIN_NAV] : []),
     PROFILE_NAV,
   ];
-  // Top-bar page title (plain text, not a heading: each page owns its h1).
-  const pageTitle = nav.find((item) => location.pathname === item.to
-    || location.pathname.startsWith(`${item.to}/`))?.label
-    || (location.pathname.startsWith('/learn/') ? 'Lesson'
-      : location.pathname.startsWith('/practice/') ? 'Practice'
-        : location.pathname.startsWith('/challenge/') ? 'Challenge'
-          : location.pathname.startsWith('/simulate/') ? 'Simulations'
-            : location.pathname.startsWith('/boss/') ? 'Boss Challenge'
-              : location.pathname.startsWith('/assignments/') ? 'Assignments'
-                : location.pathname.startsWith('/staff/') ? 'Staff'
-                  : 'LASAK EDU');
   const initials = student?.name
     ? student.name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('')
     : '';
@@ -196,7 +185,7 @@ export default function AppShell({ student, children }) {
           className="lasak-nav-scroll tw-flex tw-flex-nowrap lg:tw-flex-col tw-gap-1 tw-px-3 tw-py-2 lg:tw-px-3 lg:tw-py-0 lg:tw-pb-6">
           {nav.map((item) => (
             <NavLink key={item.to} to={item.to}
-              className={({ isActive }) => `tw-inline-flex tw-items-center tw-gap-2.5 tw-shrink-0 tw-whitespace-nowrap tw-min-h-[44px] tw-px-3 tw-py-2 tw-rounded-xl tw-text-sm tw-font-semibold tw-transition-colors tw-duration-state ${isActive ? 'tw-bg-[#EFF6FF] tw-text-primary' : 'tw-text-[#475569] hover:tw-text-ink hover:tw-bg-containerLow'}`}>
+              className={({ isActive }) => `tw-inline-flex tw-items-center tw-gap-2.5 tw-shrink-0 tw-whitespace-nowrap tw-min-h-[44px] tw-px-3 tw-py-2 tw-rounded-xl tw-text-sm tw-font-semibold tw-transition-colors tw-duration-state ${isActive ? 'tw-bg-[#EEF2FF] tw-text-primary' : 'tw-text-[#475569] hover:tw-text-ink hover:tw-bg-containerLow'}`}>
               <i className={`bi ${item.icon} tw-text-base`} aria-hidden="true" />
               <span className="tw-flex-1">{item.label}</span>
               {item.to === '/notifications' && unreadCount > 0 && (
@@ -219,12 +208,11 @@ export default function AppShell({ student, children }) {
               <span className="tw-text-primary">LASAK</span> EDU
             </span>
           </Link>
-          <p className="tw-hidden lg:tw-block tw-font-display tw-font-bold tw-text-lg tw-text-ink tw-shrink-0">{pageTitle}</p>
           <form role="search" onSubmit={submitSearch}
             className="tw-order-3 tw-w-full sm:tw-order-none sm:tw-w-auto sm:tw-flex-1 tw-min-w-0 sm:tw-max-w-md">
             <label htmlFor="shell-course-search" className="tw-sr-only">Search the course</label>
-            <span className="tw-relative tw-block">
-              <i className="bi bi-search tw-absolute tw-left-3 tw-top-1/2 tw--translate-y-1/2 tw-text-muted tw-pointer-events-none" aria-hidden="true" />
+            <span className="lasak-search-wrap">
+              <i className="bi bi-search lasak-search-icon tw-text-muted" aria-hidden="true" />
               <input id="shell-course-search" type="search" value={searchDraft}
                 onChange={(e) => setSearchDraft(e.target.value)}
                 placeholder="Search topics…"

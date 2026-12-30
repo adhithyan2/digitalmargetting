@@ -13,7 +13,7 @@
 :where(.lasak-root) a { color: inherit; text-decoration: none; }
 :where(.lasak-root) button { font: inherit; cursor: pointer; background: none; border: none; color: inherit; }
 .lasak-root button:disabled { cursor: not-allowed; }
-.lasak-root :focus-visible { outline: 2px solid #2563EB; outline-offset: 2px; border-radius: 6px; }
+.lasak-root :focus-visible { outline: 2px solid #4F46E5; outline-offset: 2px; border-radius: 6px; }
 /* White cards with a thin slate border and soft shadow (name kept from the
    dark glass theme so every page inherits the new card style). */
 .lasak-glass { background: #FFFFFF; border: 1px solid #E2E8F0; }
@@ -57,4 +57,45 @@
 /* Inc19: top bar uses tw-bg-surface/90, which the rule above misses —
    it stayed light in dark theme and hid the page title. */
 .lasak-root[data-theme="dark"] header { background-color: rgba(30, 41, 59, 0.92) !important; }
-.lasak-root[data-theme="dark"] .tw-bg-\[\#EFF6FF\] { background-color: #1E3A5F !important; }
+.lasak-root[data-theme="dark"] .tw-bg-\[\#EEF2FF\] { background-color: #1E3A5F !important; }
+
+/* UI upgrade: design tokens + typography (user-specified). */
+.lasak-root {
+  --primary: #4F46E5; --primary-soft: #EEF2FF; --bg: #F8FAFC;
+  --surface: #FFFFFF; --border: #E2E8F0; --text: #0F172A;
+  --muted: #475569; --reward: #F59E0B; --success: #16A34A;
+  --scrollbar: #CBD5E1;
+  background: var(--bg); color: var(--muted);
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased;
+}
+.lasak-root[data-theme="dark"] { --bg: #0F172A; --surface: #1E293B; --border: #334155; --text: #F1F5F9; --muted: #CBD5E1; --scrollbar: #475569; background: var(--bg); color: var(--muted); }
+.lasak-root h1 { font-size: 28px; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; color: var(--text); }
+.lasak-root h2 { font-size: 18px; font-weight: 600; color: var(--text); }
+.lasak-root h3 { font-size: 16px; font-weight: 600; line-height: 1.4; color: var(--text); }
+.lasak-root small { font-size: 12px; font-weight: 500; color: #64748B; }
+.lasak-root button, .lasak-root input, .lasak-root select, .lasak-root textarea { font-family: inherit; }
+/* Thin light-grey scrollbars everywhere (overrides legacy purple gradient). */
+html { scrollbar-width: thin; scrollbar-color: #CBD5E1 transparent; }
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: #CBD5E1; }
+.lasak-root aside, .lasak-root main { scrollbar-width: thin; scrollbar-color: var(--scrollbar) transparent; }
+/* Search icon: perfectly centred in the input. */
+.lasak-search-wrap { position: relative; display: block; }
+.lasak-search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); line-height: 1; display: flex; align-items: center; pointer-events: none; }
+/* World Map path: dashed trail connecting module nodes, zig-zag offsets. */
+.lasak-map-path { position: relative; }
+.lasak-map-path::before { content: ""; position: absolute; top: 8px; bottom: 8px; left: 21px; border-left: 3px dashed #C7D2FE; z-index: 0; }
+.lasak-map-path > li { position: relative; z-index: 1; padding-left: 52px; }
+.lasak-map-path > li::after { content: ""; position: absolute; left: 13px; top: 28px; width: 18px; height: 18px; border-radius: 999px; background: var(--surface); border: 4px solid var(--primary); }
+.lasak-map-path > li[data-state="completed"]::after { border-color: var(--success); background: var(--success); }
+.lasak-map-path > li[data-state="locked"]::after { border-color: #94A3B8; }
+@media (min-width: 640px) {
+  .lasak-map-path::before { left: 50%; margin-left: -2px; }
+  .lasak-map-path > li { padding-left: 0; }
+  .lasak-map-path > li:nth-child(even) { margin-top: 2.5rem; }
+  .lasak-map-path > li::after { left: auto; right: -25px; }
+  .lasak-map-path > li:nth-child(even)::after { right: auto; left: -25px; }
+}

@@ -25,7 +25,7 @@ export function LevelNode({ module: m, selected, onSelect }) {
       aria-label={`Module ${m.code}: ${m.title}. ${meta.label}.${locked ? ` ${reason}` : ''}`}
       title={locked ? reason : undefined}
       onClick={() => !locked && onSelect(m)}
-      className={`tw-w-full tw-h-full tw-text-left tw-flex tw-flex-col tw-gap-2 tw-p-5 tw-rounded-2xl tw-border tw-border-solid tw-shadow-glass tw-transition-colors tw-duration-state ${selected ? 'tw-border-primary tw-bg-[#EFF6FF] tw-shadow-glow' : 'tw-border-outlineVariant tw-bg-surface'} ${locked ? 'tw-opacity-75' : 'hover:tw-border-[#BFDBFE] hover:tw-bg-[#F8FAFF]'}`}>
+      className={`tw-w-full tw-h-full tw-text-left tw-flex tw-flex-col tw-gap-2 tw-p-5 tw-rounded-2xl tw-border tw-border-solid tw-shadow-glass tw-transition-colors tw-duration-state ${selected ? 'tw-border-primary tw-bg-[#EEF2FF] tw-shadow-glow' : 'tw-border-outlineVariant tw-bg-surface'} ${locked ? '' : 'hover:tw-border-[#BFDBFE] hover:tw-bg-[#F8FAFF]'}`}>
       <span className="tw-flex tw-items-center tw-justify-between tw-gap-2">
         <span className={`tw-flex tw-shrink-0 tw-items-center tw-justify-center tw-w-11 tw-h-11 tw-rounded-xl tw-text-lg ${meta.tile}`} aria-hidden="true">
           <i className={`bi ${meta.icon}`} />
@@ -53,9 +53,9 @@ export function PhaseCard({ phase, selectedId, onSelect }) {
         <h2 className="tw-font-display tw-text-lg tw-font-bold tw-text-ink"><span className="tw-text-primary tw-text-sm tw-font-bold tw-tracking-wide tw-mr-2">PHASE {phase.order}</span>{phase.title}</h2>
         <span className="tw-text-xs tw-text-muted tw-tabular-nums">{done}/{phase.modules.length} modules complete</span>
       </div>
-      <ol className="tw-grid tw-gap-4 sm:tw-grid-cols-2">
+      <ol className="lasak-map-path tw-grid tw-gap-4 sm:tw-grid-cols-2 sm:tw-gap-x-12">
         {phase.modules.map((m) => (
-          <li key={m.id} className="tw-min-w-0"><LevelNode module={m} selected={m.id === selectedId} onSelect={onSelect} /></li>
+          <li key={m.id} data-state={m.state} className="tw-min-w-0"><LevelNode module={m} selected={m.id === selectedId} onSelect={onSelect} /></li>
         ))}
       </ol>
     </section>
@@ -131,7 +131,7 @@ export function TopicPanel({ module: m, onClose }) {
         </>
       ) : (
         <Button to={`/learn/${m.id}`} className="tw-w-full tw-mt-5">
-          <i className="bi bi-play-fill" aria-hidden="true" /> Start Learning
+          <i className="bi bi-play-fill" aria-hidden="true" /> {m.state === 'completed' ? 'Review Module' : 'Continue'}
         </Button>
       )}
     </GlassCard>

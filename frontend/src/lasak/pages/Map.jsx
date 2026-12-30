@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import AppShell from '../components/AppShell';
 import { PhaseCard, TopicPanel } from '../components/mapComponents';
 import { DataSourceBadge, EmptyState, ErrorState, GlassCard, LoadingSkeleton } from '../components/primitives';
@@ -8,6 +8,17 @@ import { getMap } from '../services/lasakApi';
 export default function Map() {
   const { status, data, error, retry } = useLasakData(getMap);
   const [selected, setSelected] = useState(null);
+  // Auto-select current module so right panel is never empty (desktop;
+  // mobile keeps bottom-sheet closed until a tap).
+  useEffect(() => {
+    if (!data?.phases || selected) return;
+    if (typeof window !== 'undefined' && !window.matchMedia('(min-width: 1024px)').matches) return;
+    const modules = data.phases.flatMap((ph) => ph.modules || []);
+    const current = modules.find((m) => m.state === 'current' || m.state === 'boss')
+      || modules.find((m) => m.state !== 'locked' && m.state !== 'completed')
+      || modules.find((m) => m.state !== 'locked') || modules[0];
+    if (current) setSelected(current);
+  }, [data, selected]);
   if (status === 'loading') return <AppShell><LoadingSkeleton rows={4} label="Loading world map" /></AppShell>;
   if (status === 'error') return <AppShell><ErrorState message={error?.message} onRetry={retry} /></AppShell>;
 
