@@ -16,6 +16,9 @@ import {
   getGoogleAdsAttempt, getGoogleAdsScenario, normalizeSimulationAttempt,
   saveGoogleAdsDraft, submitGoogleAdsSimulation,
 } from '../services/lasakApi';
+import {
+  BudgetScenarioPanel, OptimisationDiagnosisPanel, SearchTermsPanel,
+} from './GoogleAdsTeamPanels';
 
 // BarController/LineController are required with the generic <Chart>
 // component (react-chartjs-2 typed components register their own); without
@@ -618,6 +621,14 @@ function Builder({ data, initialMode }) {
           </GlassCard>
         </div>
       </div>
+      <BudgetScenarioPanel monthlyBudget={monthlyBudget} biddingStrategy={biddingStrategy} />
+      <SearchTermsPanel
+        keywords={groups.flatMap((g) => g.keywordIds.map((id) => ({
+          text: keywordById.get(String(id))?.text || id,
+          matchType: g.matchTypes[id] || 'phrase',
+        })))}
+        negativeKeywords={negatives}
+      />
     </div>
   );
 }
@@ -805,6 +816,7 @@ export function GoogleAdsResults() {
         <StatCard icon="bi-graph-up-arrow" label="ROAS" value={`${fmt(metrics.roas, 2)}×`} hint={`CPA ${fmt(metrics.cpa, 2)} · Revenue ${fmt(metrics.revenue, 2)}`} />
       </div>
 
+      <OptimisationDiagnosisPanel metrics={metrics} summary={{ monthlyBudget: 20000 }} />
       <div className="tw-grid tw-gap-4 lg:tw-grid-cols-2 tw-items-start">
         <div className="tw-grid tw-gap-4">
           <GlassCard aria-label="Daily performance chart">

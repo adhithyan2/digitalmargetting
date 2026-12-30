@@ -1255,6 +1255,18 @@ export async function getGoogleAdsAttempt(attemptId) {
 
 export { normalizeSimulationAttempt };
 
+// Increment 21 team-simulator ports (budget scenarios, optimisation
+// diagnosis, search terms) — real API only.
+export async function calculateBudgetScenarios(body) {
+  return fetchJson('/lasak/simulations/google-ads/budget-calculator', { method: 'POST', body });
+}
+export async function diagnoseGoogleAdsCampaign(body) {
+  return fetchJson('/lasak/simulations/google-ads/optimisation-diagnosis', { method: 'POST', body });
+}
+export async function simulateSearchTerms(body) {
+  return fetchJson('/lasak/simulations/google-ads/search-terms', { method: 'POST', body });
+}
+
 // Boss --------------------------------------------------------------------------
 export async function getModuleBoss(moduleId) {
   try {

@@ -148,6 +148,7 @@ def create_app(config_overrides=None):
     from routes.lasak_increment17 import lasak_increment17_bp
     from routes.lasak_tools import lasak_tools_bp
     from routes.lasak_increment20 import lasak_increment20_bp
+    from routes.lasak_increment21 import lasak_increment21_bp
     import lasak_tools_models  # noqa: F401 (tool state table)
 
     app.register_blueprint(auth_bp, url_prefix='/api/auth')
@@ -174,6 +175,7 @@ def create_app(config_overrides=None):
     app.register_blueprint(lasak_increment17_bp, url_prefix='/api/lasak')
     app.register_blueprint(lasak_tools_bp, url_prefix='/api/lasak')
     app.register_blueprint(lasak_increment20_bp, url_prefix='/api/lasak')
+    app.register_blueprint(lasak_increment21_bp, url_prefix='/api/lasak')
 
     # Schema is managed by Alembic migrations (backend/migrations).
     # create_all + legacy additive ALTERs run ONLY when DB_AUTO_CREATE
