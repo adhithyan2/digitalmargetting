@@ -98,6 +98,9 @@ class LasakLabAttempt(db.Model):
     simulated_metrics = db.Column(db.JSON, default=dict)
     feedback = db.Column(db.JSON, default=list)
     xp_awarded = db.Column(db.Integer, default=0, nullable=False)
+    evaluation = db.Column(db.JSON, default=dict)
+    started_at = db.Column(db.DateTime)
+    duration_seconds = db.Column(db.Integer)
     difficulty = db.Column(db.String(20), default='intermediate', nullable=False)
     engine_version = db.Column(db.String(40), default='topic-lab-v1',
                                nullable=False)

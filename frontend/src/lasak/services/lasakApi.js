@@ -323,6 +323,9 @@ function normalizeDashboard(payload) {
       label: d.label || d.title || 'Deadline',
       dueLabel: d.dueLabel || formatWhen(d.dueDate ?? d.due_at ?? d.due) || '',
     })),
+    recentSimulationResults: asArray(payload.recentSimulationResults),
+    remedialPractice: asArray(payload.remedialPractice),
+    nextAction: payload.nextAction || null,
     weakSkills: normalizeSkills(payload.weakSkills).map((s, i) => ({
       ...s,
       tip: asArray(payload.weakSkills)[i]?.tip || '',
@@ -505,6 +508,12 @@ async function withInsights(dashboard, rawPayload) {
       achievementHistory: Array.isArray(rawPayload?.achievementHistory)
         ? dashboard.achievementHistory
         : normalizeAchievementHistory(insights.achievementHistory),
+      recentSimulationResults: dashboard.recentSimulationResults?.length
+        ? dashboard.recentSimulationResults
+        : asArray(insights.recentSimulationResults),
+      remedialPractice: dashboard.remedialPractice?.length
+        ? dashboard.remedialPractice
+        : asArray(insights.remedialPractice),
     };
   } catch {
     return dashboard;
@@ -3501,10 +3510,10 @@ export async function previewLab(slugOrId, inputs) {
   });
 }
 
-export async function submitLabAttempt(slugOrId, submission, difficulty = 'intermediate') {
+export async function submitLabAttempt(slugOrId, submission, difficulty = 'intermediate', startedAt = null) {
   return fetchJson(`/lasak/labs/${encodeURIComponent(slugOrId)}/attempts`, {
     method: 'POST',
-    body: { submission, difficulty },
+    body: { submission, difficulty, startedAt },
   });
 }
 

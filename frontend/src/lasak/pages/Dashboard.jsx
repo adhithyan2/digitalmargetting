@@ -108,6 +108,21 @@ export default function Dashboard() {
         <DataSourceBadge simulated={data.simulated} fallbackReason={data.fallbackReason} />
       </div>
 
+      {data.nextAction && (
+        <GlassCard aria-label="Your next action" className="tw-mb-4">
+          <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-3">
+            <div className="tw-flex-1 tw-min-w-[220px]">
+              <p className="tw-text-xs tw-font-bold tw-tracking-widest tw-text-primary">YOUR NEXT ACTION</p>
+              <h2 className="tw-font-display tw-text-xl tw-font-bold tw-text-ink tw-mt-1">{data.nextAction.label}</h2>
+              {data.nextAction.reason && <p className="tw-text-sm tw-text-muted tw-mt-1">{data.nextAction.reason}</p>}
+            </div>
+            <Button to={data.nextAction.path || '/map'}>
+              <i className="bi bi-arrow-right-circle" aria-hidden="true" /> Start now
+            </Button>
+          </div>
+        </GlassCard>
+      )}
+
       {/* Continue learning + course progress ring */}
       <div className="tw-grid tw-gap-4 lg:tw-grid-cols-3 tw-mb-4">
         <GlassCard aria-label="Continue learning" className="lg:tw-col-span-2">
@@ -221,6 +236,50 @@ export default function Dashboard() {
           </GlassCard>
 
           <WeakSkillRecommendations recommendations={data.weakSkillRecommendations || []} />
+
+          <GlassCard aria-label="Recent simulation results">
+            <div className="tw-flex tw-items-center tw-gap-2 tw-mb-3">
+              <h2 className="tw-font-display tw-text-xl tw-font-bold tw-text-ink tw-flex-1">Recent Simulation Results</h2>
+              <Link to="/simulations" className="tw-text-sm tw-font-semibold tw-text-primary hover:tw-underline">All labs</Link>
+            </div>
+            {(data.recentSimulationResults || []).length === 0
+              ? <EmptyState icon="bi-flask" title="No lab attempts yet" message="Open a topic lab and perform your first real-world task simulation." />
+              : (
+                <ul className="tw-grid tw-gap-2">
+                  {data.recentSimulationResults.map((r) => (
+                    <li key={r.attemptId} className="tw-flex tw-flex-wrap tw-items-center tw-gap-2 tw-py-2 tw-border-b tw-border-solid tw-border-outlineVariant last:tw-border-b-0">
+                      <span className="tw-font-mono tw-font-bold tw-tabular-nums">{r.score}%</span>
+                      <StatusChip status={r.passed ? 'passed' : 'failed'} />
+                      <Link to={r.path} className="tw-text-sm tw-font-semibold tw-text-primary hover:tw-underline tw-flex-1 tw-min-w-[160px]">{r.labTitle}</Link>
+                      {r.durationSeconds != null && <span className="tw-text-xs tw-text-muted">{Math.max(1, Math.round(r.durationSeconds / 60))} min</span>}
+                      {r.xpAwarded > 0 && <Chip icon="bi-stars">+{r.xpAwarded} XP</Chip>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+          </GlassCard>
+
+          {(data.remedialPractice || []).length > 0 && (
+            <GlassCard aria-label="Recommended remedial practice">
+              <h2 className="tw-font-display tw-text-xl tw-font-bold tw-text-ink tw-mb-3">Recommended Practice</h2>
+              <ul className="tw-grid tw-gap-3">
+                {data.remedialPractice.map((r) => (
+                  <li key={r.labSlug} className="tw-flex tw-flex-wrap tw-items-center tw-gap-3">
+                    <div className="tw-flex-1 tw-min-w-[200px]">
+                      <Link to={r.path} className="tw-font-semibold tw-text-primary hover:tw-underline">{r.title}</Link>
+                      <p className="tw-text-xs tw-text-muted tw-mt-0.5">{r.reason}</p>
+                      {(r.weakCriteria || []).length > 0 && (
+                        <p className="tw-flex tw-flex-wrap tw-gap-1.5 tw-mt-1.5">
+                          {r.weakCriteria.map((w) => <Chip key={w.key || w.label} icon="bi-bullseye">{w.label} {w.percent}%</Chip>)}
+                        </p>
+                      )}
+                    </div>
+                    <Button to={r.path} variant="ghost">Practise</Button>
+                  </li>
+                ))}
+              </ul>
+            </GlassCard>
+          )}
 
           <GlassCard aria-label="Recent activity">
             <h2 className="tw-font-display tw-text-xl tw-font-bold tw-text-ink tw-mb-3">Recent Activity</h2>

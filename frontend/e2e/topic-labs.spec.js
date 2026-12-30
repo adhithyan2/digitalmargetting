@@ -53,3 +53,15 @@ test('student sets practice brand, opens M01 lab, submits, sees score/XP/retry',
   await expect(rubric.getByRole('button', { name: /Retry to improve/i })).toBeVisible();
   await expectNoHorizontalOverflow(page);
 });
+
+test('workspace panels, dashboard recent results and next action', async ({ page }) => {
+  await loginAsStudent(page);
+  await page.goto('/labs/m01-ecosystem-channel-builder');
+  await expect(page.getByLabel('Client brief')).toContainText('Objective:');
+  await expect(page.getByLabel('Reference material')).toContainText('Key takeaways');
+  await expect(page.getByLabel('Ordered tasks')).toContainText(/Done|Pending/);
+  await page.goto('/dashboard');
+  await expect(page.getByLabel('Your next action')).toBeVisible();
+  await expect(page.getByLabel('Recent simulation results')).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+});

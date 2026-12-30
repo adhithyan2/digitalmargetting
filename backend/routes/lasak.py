@@ -218,6 +218,37 @@ def _deadlines(student, module_states):
     return out[:10]
 
 
+def _recent_sim_results(student):
+    try:
+        from lasak_labs_service import recent_simulation_results
+        return recent_simulation_results(student)
+    except Exception:
+        db.session.rollback()
+        return []
+
+
+def _remedial_practice(student):
+    try:
+        from lasak_labs_service import remedial_recommendations
+        return remedial_recommendations(student)
+    except Exception:
+        db.session.rollback()
+        return []
+
+
+def _next_action(continue_learning, student):
+    remedial = _remedial_practice(student)
+    if remedial:
+        return {'kind': 'remedial_lab', 'label': remedial[0]['title'],
+                'path': remedial[0]['path'], 'reason': remedial[0]['reason']}
+    if continue_learning:
+        return {'kind': 'continue_learning',
+                'label': continue_learning.get('title'),
+                'path': '/map', 'reason': 'Continue your current module.'}
+    return {'kind': 'explore', 'label': 'Open the World Map',
+            'path': '/map', 'reason': 'Pick your next topic.'}
+
+
 @lasak_bp.route('/student/dashboard', methods=['GET'])
 def student_dashboard():
     student, err = _student_or_error()
@@ -279,6 +310,9 @@ def student_dashboard():
         'recentActivity': activity,
         'deadlines': _deadlines(student, module_states),
         'weakSkills': weak,
+        'recentSimulationResults': _recent_sim_results(student),
+        'remedialPractice': _remedial_practice(student),
+        'nextAction': _next_action(continue_learning, student),
         'badges': badges,
         'weeklyXp': weekly_xp(student.id),
     })

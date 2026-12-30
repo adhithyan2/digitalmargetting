@@ -1282,15 +1282,25 @@ def score_submission(lab, inputs, brand=None):
         total_earned += cscore
         total_max += cmax
         pct = round(100 * cscore / cmax) if cmax else 0
-        comment = crit_tips[0] if crit_tips else personalize(
+        label = personalize(crit.get('label') or crit.get('key'), ctx)
+        pass_note = personalize(
             crit.get('pass_feedback') or 'Strong work on this criterion.', ctx)
+        comment = crit_tips[0] if crit_tips else pass_note
+        status = 'correct' if pct >= 80 else 'partial' if pct >= 50 else 'mistake'
         rubric.append({
             'key': crit.get('key'),
-            'label': personalize(crit.get('label') or crit.get('key'), ctx),
+            'label': label,
             'score': cscore,
             'max': cmax,
             'percent': pct,
             'feedback': comment,
+            'status': status,
+            # Increment 16 evaluation detail (derived from rubric tips
+            # only; scoring checks/answers are never exposed).
+            'correctActions': [pass_note] if status == 'correct' else [],
+            'mistakes': crit_tips[:3] if status != 'correct' else [],
+            'improvement': (crit_tips[0] if crit_tips else
+                            'Keep this standard on the next topic.'),
         })
         if crit_tips:
             feedback.extend(crit_tips)
@@ -1314,10 +1324,25 @@ def score_submission(lab, inputs, brand=None):
     sim['simulated'] = True
     sim['label'] = SIM_LABEL
 
+    evaluation = {
+        'correctActions': [
+            {'criterion': r['label'], 'detail': r['correctActions'][0]}
+            for r in rubric if r['correctActions']],
+        'mistakes': [
+            {'criterion': r['label'], 'explanation': tip}
+            for r in rubric for tip in r['mistakes']][:8],
+        'improvements': [
+            {'criterion': r['label'], 'suggestion': r['improvement']}
+            for r in rubric if r['status'] != 'correct'][:5],
+        'weakCriteria': [
+            {'key': r['key'], 'label': r['label'], 'percent': r['percent']}
+            for r in rubric if r['percent'] < 70],
+    }
     return {
         'score': score,
         'passed': passed,
         'rubric': rubric,
+        'evaluation': evaluation,
         'simulatedMetrics': sim,
         'feedback': dedup_feedback[:8],
         'engineVersion': ENGINE_VERSION,

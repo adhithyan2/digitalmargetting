@@ -606,6 +606,7 @@ export default function TopicLab() {
   const [notice, setNotice] = useState(null);
   const [difficulty, setDifficulty] = useState('intermediate');
   const debounceRef = useRef(null);
+  const startedAtRef = useRef(new Date().toISOString());
 
   const loadLab = () => {
     setState({ status: 'loading', lab: null, error: null });
@@ -628,6 +629,7 @@ export default function TopicLab() {
   };
 
   useEffect(() => {
+    startedAtRef.current = new Date().toISOString();
     setResult(null);
     setNotice(null);
     loadLab();
@@ -660,7 +662,7 @@ export default function TopicLab() {
     setSubmitting(true);
     setNotice(null);
     try {
-      const res = await submitLabAttempt(state.lab.slug, inputs, difficulty);
+      const res = await submitLabAttempt(state.lab.slug, inputs, difficulty, startedAtRef.current);
       setResult(res);
       if (res.attempt?.simulatedMetrics) setPreview(res.attempt.simulatedMetrics);
       // Update local lab stats & attempt history
@@ -743,6 +745,38 @@ export default function TopicLab() {
 
       <div className="tw-grid tw-gap-4 lg:tw-grid-cols-[1fr_360px] tw-items-start">
         <div className="tw-grid tw-gap-4">
+          {lab.workspace?.clientBrief && (
+            <GlassCard aria-label="Client brief">
+              <h2 className="tw-font-display tw-text-lg tw-font-bold tw-mb-2">
+                <i className="bi bi-briefcase tw-text-primary tw-mr-1.5" aria-hidden="true" />Client Brief
+              </h2>
+              <div className="tw-grid tw-gap-2 sm:tw-grid-cols-2 tw-text-sm">
+                <p><span className="tw-text-muted">Business:</span> <strong>{lab.workspace.clientBrief.business}</strong> ({lab.workspace.clientBrief.businessType}, {lab.workspace.clientBrief.city})</p>
+                <p><span className="tw-text-muted">Audience:</span> {lab.workspace.clientBrief.audience}</p>
+                {lab.workspace.clientBrief.offer && <p><span className="tw-text-muted">Offer:</span> {lab.workspace.clientBrief.offer}</p>}
+                <p><span className="tw-text-muted">Topic:</span> {lab.workspace.clientBrief.topicTitle}</p>
+              </div>
+              <p className="tw-text-sm tw-mt-3 tw-rounded-lasak tw-border tw-border-solid tw-border-outlineVariant tw-bg-containerLow tw-p-3">
+                <span className="tw-font-semibold">Objective:</span> {lab.workspace.clientBrief.objective}
+              </p>
+            </GlassCard>
+          )}
+
+          {(result?.hints?.length > 0 || lab.hints?.length > 0) && !result?.attempt?.passed && (
+            <GlassCard aria-label="Retry hints">
+              <h2 className="tw-font-display tw-text-lg tw-font-bold tw-mb-2">
+                <i className="bi bi-lightbulb tw-text-gold tw-mr-1.5" aria-hidden="true" />Hints for your retry
+              </h2>
+              <ul className="tw-grid tw-gap-1.5">
+                {(result?.hints?.length ? result.hints : lab.hints).map((h, i) => (
+                  <li key={i} className="tw-text-sm tw-text-muted">
+                    {h.criterion && <strong className="tw-text-ink">{h.criterion}: </strong>}{h.hint}
+                  </li>
+                ))}
+              </ul>
+            </GlassCard>
+          )}
+
           <GlassCard aria-label="Scenario brief">
             <h2 className="tw-font-display tw-text-xl tw-font-bold tw-mb-2">Scenario Brief</h2>
             <p className="tw-text-sm tw-text-muted">{lab.scenarioBrief}</p>
@@ -790,15 +824,33 @@ export default function TopicLab() {
               <span className="tw-text-xs tw-font-mono tw-text-muted">{filledCount}/{schema.length} inputs filled</span>
             </div>
             <ol className="tw-grid tw-gap-2">
-              {(lab.tasks || []).map((task, idx) => (
+              {(lab.tasks || []).map((task, idx) => {
+                const done = schema.length > 0
+                  && filledCount >= Math.ceil(((idx + 1) / (lab.tasks.length || 1)) * schema.length);
+                return (
                 <li key={idx} className="tw-flex tw-items-start tw-gap-2.5 tw-text-sm tw-text-muted">
-                  <span className="tw-flex tw-items-center tw-justify-center tw-w-6 tw-h-6 tw-rounded-full tw-bg-containerHigh tw-text-primary tw-text-xs tw-font-bold tw-shrink-0">
-                    {idx + 1}
+                  <span className={`tw-flex tw-items-center tw-justify-center tw-w-6 tw-h-6 tw-rounded-full tw-text-xs tw-font-bold tw-shrink-0 ${done ? 'tw-bg-success tw-text-white' : 'tw-bg-containerHigh tw-text-primary'}`}>
+                    {done ? <i className="bi bi-check" aria-hidden="true" /> : idx + 1}
                   </span>
-                  <span>{task}</span>
+                  <span className={done ? 'tw-text-ink' : ''}>{task}</span>
+                  <span className="tw-ml-auto tw-text-xs">{done ? 'Done' : 'Pending'}</span>
                 </li>
-              ))}
+                );
+              })}
             </ol>
+            {(lab.workspace?.inputChecklist || []).length > 0 && (
+              <ul className="tw-grid tw-gap-1.5 tw-mt-4 tw-pt-3 tw-border-t tw-border-solid tw-border-outlineVariant" aria-label="Input checklist">
+                {lab.workspace.inputChecklist.map((item) => {
+                  const done = isFilled(inputs[item.id]);
+                  return (
+                    <li key={item.id} className={`tw-text-xs tw-flex tw-items-center tw-gap-1.5 ${done ? 'tw-text-success' : 'tw-text-muted'}`}>
+                      <i className={`bi ${done ? 'bi-check-circle-fill' : 'bi-circle'}`} aria-hidden="true" />
+                      {item.label}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </GlassCard>
 
           <GlassCard aria-label="Lab workspace">
@@ -878,6 +930,44 @@ export default function TopicLab() {
                   </ul>
                 </div>
               )}
+              {result.attempt.evaluation && (
+                <div className="tw-grid tw-gap-4 tw-mt-4 md:tw-grid-cols-3">
+                  <div>
+                    <h3 className="tw-font-display tw-font-bold tw-text-sm tw-mb-2 tw-text-success">Correct actions</h3>
+                    {(result.attempt.evaluation.correctActions || []).length === 0
+                      ? <p className="tw-text-xs tw-text-muted">None yet — use the hints and retry.</p>
+                      : <ul className="tw-grid tw-gap-1.5">{result.attempt.evaluation.correctActions.map((c, i) => (
+                          <li key={i} className="tw-text-xs tw-text-muted"><strong className="tw-text-ink">{c.criterion}:</strong> {c.detail}</li>))}</ul>}
+                  </div>
+                  <div>
+                    <h3 className="tw-font-display tw-font-bold tw-text-sm tw-mb-2 tw-text-error">Mistakes to fix</h3>
+                    {(result.attempt.evaluation.mistakes || []).length === 0
+                      ? <p className="tw-text-xs tw-text-muted">No critical mistakes.</p>
+                      : <ul className="tw-grid tw-gap-1.5">{result.attempt.evaluation.mistakes.map((m, i) => (
+                          <li key={i} className="tw-text-xs tw-text-muted"><strong className="tw-text-ink">{m.criterion}:</strong> {m.explanation}</li>))}</ul>}
+                  </div>
+                  <div>
+                    <h3 className="tw-font-display tw-font-bold tw-text-sm tw-mb-2 tw-text-primary">Improve next</h3>
+                    {(result.attempt.evaluation.improvements || []).length === 0
+                      ? <p className="tw-text-xs tw-text-muted">Keep this standard.</p>
+                      : <ul className="tw-grid tw-gap-1.5">{result.attempt.evaluation.improvements.map((m, i) => (
+                          <li key={i} className="tw-text-xs tw-text-muted"><strong className="tw-text-ink">{m.criterion}:</strong> {m.suggestion}</li>))}</ul>}
+                  </div>
+                </div>
+              )}
+              {(result.remedial || []).length > 0 && (
+                <div className="tw-mt-4 tw-rounded-lasak tw-border tw-border-solid tw-border-outlineVariant tw-bg-containerLow tw-p-3" aria-label="Recommended remedial practice">
+                  <h3 className="tw-font-display tw-font-bold tw-text-sm tw-mb-2">Recommended remedial practice</h3>
+                  <ul className="tw-grid tw-gap-2">
+                    {result.remedial.map((r) => (
+                      <li key={r.labSlug + r.kind} className="tw-text-sm">
+                        <Link to={r.path} className="tw-font-semibold tw-text-primary">{r.title}</Link>
+                        <span className="tw-block tw-text-xs tw-text-muted">{r.reason}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               <div className="tw-mt-4">
                 <Button variant="ghost" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
                   <i className="bi bi-arrow-repeat" aria-hidden="true" /> Retry to improve
@@ -890,6 +980,35 @@ export default function TopicLab() {
         <aside className="tw-grid tw-gap-4 lg:tw-sticky lg:tw-top-28">
           <LivePreviewPanel preview={preview} loading={previewLoading} />
 
+          {lab.referenceMaterial && (
+            <GlassCard aria-label="Reference material">
+              <h2 className="tw-font-display tw-text-lg tw-font-bold tw-mb-1">
+                <i className="bi bi-journal-bookmark tw-text-primary tw-mr-1.5" aria-hidden="true" />Reference Material
+              </h2>
+              <p className="tw-text-[11px] tw-text-muted tw-mb-3">{lab.referenceMaterial.label}</p>
+              {(lab.referenceMaterial.subtopics || []).length > 0 && (
+                <p className="tw-flex tw-flex-wrap tw-gap-1.5 tw-mb-3">
+                  {lab.referenceMaterial.subtopics.slice(0, 8).map((s) => <Chip key={s}>{s}</Chip>)}
+                </p>
+              )}
+              {(lab.referenceMaterial.keyTakeaways || []).length > 0 && (
+                <>
+                  <h3 className="tw-text-sm tw-font-bold tw-mb-1.5">Key takeaways</h3>
+                  <ul className="tw-grid tw-gap-1.5 tw-mb-3">
+                    {lab.referenceMaterial.keyTakeaways.map((t, i) => (
+                      <li key={i} className="tw-text-xs tw-text-muted tw-flex tw-gap-1.5">
+                        <i className="bi bi-check2 tw-text-success" aria-hidden="true" /><span>{t}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              {lab.referenceMaterial.aiAgentConnection && (
+                <p className="tw-text-xs tw-text-muted"><strong className="tw-text-ink">AI Agent Connection:</strong> {lab.referenceMaterial.aiAgentConnection}</p>
+              )}
+            </GlassCard>
+          )}
+
           <GlassCard aria-label="Attempt history">
             <h2 className="tw-font-display tw-text-lg tw-font-bold tw-mb-2">Attempt History</h2>
             {attempts.length === 0 ? (
@@ -901,8 +1020,11 @@ export default function TopicLab() {
                     <span className="tw-font-mono tw-font-bold tw-tabular-nums">{a.score}%</span>
                     <StatusChip status={a.passed ? 'passed' : 'failed'} />
                     {a.xpAwarded > 0 && <span className="tw-text-xs tw-text-success tw-font-semibold">+{a.xpAwarded} XP</span>}
-                    <span className="tw-text-xs tw-text-muted tw-ml-auto">
+                    <span className="tw-text-xs tw-text-muted tw-ml-auto tw-text-right">
                       {a.submittedAt ? new Date(a.submittedAt).toLocaleDateString() : ''}
+                      {a.durationSeconds != null && (
+                        <span className="tw-block">{Math.max(1, Math.round(a.durationSeconds / 60))} min</span>
+                      )}
                     </span>
                   </li>
                 ))}

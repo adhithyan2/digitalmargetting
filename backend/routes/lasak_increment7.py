@@ -649,7 +649,17 @@ def student_insights():
     if course:
         ensure_enrolment(student, course)
         db.session.commit()
+    try:
+        from lasak_labs_service import (recent_simulation_results,
+                                        remedial_recommendations)
+        recent_sims = recent_simulation_results(student)
+        remedial = remedial_recommendations(student)
+    except Exception:
+        db.session.rollback()
+        recent_sims, remedial = [], []
     return jsonify({
+        'recentSimulationResults': recent_sims,
+        'remedialPractice': remedial,
         'continueLearning': _continue_learning(student, course),
         'weakSkillRecommendations': _weak_skill_recommendations(
             student, course),

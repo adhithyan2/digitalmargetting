@@ -251,8 +251,10 @@ def post_lab_attempt(identifier):
     topic = LasakTopic.query.get(lab.topic_id)
     if topic is not None and not getattr(topic, 'simulation_enabled', True):
         return _error('Simulation is currently unavailable for this topic.', 403)
-    result = submit_lab_attempt(student, lab, submission,
-                                difficulty=str(data.get('difficulty') or 'intermediate'))
+    result = submit_lab_attempt(
+        student, lab, submission,
+        difficulty=str(data.get('difficulty') or 'intermediate'),
+        started_at=data.get('startedAt') or data.get('started_at'))
     return jsonify(result), 201
 
 

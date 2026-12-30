@@ -10,7 +10,7 @@ Handles:
   append-only ``lasak_xp_transactions`` ledger. Retrying at the same or lower
   score awards 0 XP; improving from 60% to 90% awards only the delta.
 """
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from sqlalchemy import func
 
@@ -271,6 +271,28 @@ def lab_summary_dict(lab, student, brand=None, module=None, topic=None,
     }
 
 
+def _evaluation_of(attempt):
+    ev = getattr(attempt, 'evaluation', None)
+    if isinstance(ev, dict) and ev:
+        return ev
+    rubric = attempt.rubric or []
+    return {
+        'correctActions': [
+            {'criterion': r.get('label'), 'detail': r.get('feedback')}
+            for r in rubric if (r.get('percent') or 0) >= 80],
+        'mistakes': [
+            {'criterion': r.get('label'), 'explanation': r.get('feedback')}
+            for r in rubric if (r.get('percent') or 0) < 50],
+        'improvements': [
+            {'criterion': r.get('label'), 'suggestion': r.get('feedback')}
+            for r in rubric if (r.get('percent') or 0) < 80][:5],
+        'weakCriteria': [
+            {'key': r.get('key'), 'label': r.get('label'),
+             'percent': r.get('percent')}
+            for r in rubric if (r.get('percent') or 0) < 70],
+    }
+
+
 def attempt_to_dict(attempt):
     return {
         'id': attempt.id,
@@ -283,6 +305,11 @@ def attempt_to_dict(attempt):
         'simulatedMetrics': attempt.simulated_metrics or {},
         'feedback': attempt.feedback or [],
         'xpAwarded': int(attempt.xp_awarded or 0),
+        'difficulty': getattr(attempt, 'difficulty', None) or 'intermediate',
+        'evaluation': _evaluation_of(attempt),
+        'startedAt': (attempt.started_at.isoformat()
+                      if getattr(attempt, 'started_at', None) else None),
+        'durationSeconds': getattr(attempt, 'duration_seconds', None),
         'engineVersion': attempt.engine_version,
         'simulated': True,
         'label': SIM_LABEL,
@@ -321,6 +348,10 @@ def lab_detail_dict(lab, student, brand=None, locked=False, lock_message=None):
         },
         'initialPreview': simulate_preview(lab, preview_seed, brand),
         'attempts': [attempt_to_dict(a) for a in stats['attempts'][:10]],
+        'workspace': workspace_dict(lab, brand, ctx),
+        'referenceMaterial': reference_material_dict(lab),
+        'hints': retry_hints(stats['attempts']),
+        'remedial': remedial_for_lab(student, lab, stats),
     })
     return summary
 
@@ -349,7 +380,7 @@ def resolve_lab(identifier):
     return LasakTopicLab.query.filter_by(slug=raw, status='published').first()
 
 
-def submit_lab_attempt(student, lab, submission, difficulty='intermediate'):
+def submit_lab_attempt(student, lab, submission, difficulty='intermediate', started_at=None):
     """Score server-side, persist attempt, award improvement-delta XP only."""
     brand = get_student_brand(student.id)
     clean_submission = submission if isinstance(submission, dict) else {}
@@ -390,6 +421,9 @@ def submit_lab_attempt(student, lab, submission, difficulty='intermediate'):
         simulated_metrics=scored['simulatedMetrics'],
         feedback=scored['feedback'],
         xp_awarded=awarded,
+        evaluation=scored.get('evaluation') or {},
+        started_at=_parse_started_at(started_at),
+        duration_seconds=_duration_seconds(started_at),
         difficulty=difficulty,
         engine_version=scored['engineVersion'],
         submitted_at=datetime.utcnow(),
@@ -412,6 +446,207 @@ def submit_lab_attempt(student, lab, submission, difficulty='intermediate'):
         'completed': stats['completed'],
         'difficulty': difficulty,
         'passThreshold': DIFFICULTY_PASS[difficulty],
+        'hints': retry_hints([attempt]) if not scored['passed'] else [],
+        'remedial': (remedial_for_lab(student, lab)
+                     if not scored['passed'] else []),
         'simulated': True,
         'label': SIM_LABEL,
     }
+
+
+# ------------------------------------------------------- Increment 16
+def _parse_started_at(value):
+    """Client-reported start time, sanity-clamped (never trusted for
+    scoring/XP; only shown as attempt duration)."""
+    if not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(str(value).replace('Z', '+00:00'))
+    except ValueError:
+        return None
+    if parsed.tzinfo is not None:
+        parsed = parsed.replace(tzinfo=None) - (
+            parsed.utcoffset() or timedelta(0))
+    now = datetime.utcnow()
+    if parsed > now or parsed < now - timedelta(hours=4):
+        return None
+    return parsed
+
+
+def _duration_seconds(started_at):
+    parsed = _parse_started_at(started_at)
+    if not parsed:
+        return None
+    return max(0, int((datetime.utcnow() - parsed).total_seconds()))
+
+
+def workspace_dict(lab, brand=None, ctx=None):
+    """Client brief + task checklist for the simulation workspace."""
+    ctx = ctx or brand_context(brand)
+    module = LasakModule.query.get(lab.module_id)
+    topic = LasakTopic.query.get(lab.topic_id)
+    objective = (lab.business_context or {}).get('objective') or (
+        lab.student_task_ref or
+        f"Complete the {topic.title if topic else 'topic'} tasks for "
+        f"{ctx['name']} and submit for rubric evaluation.")
+    return {
+        'clientBrief': {
+            'business': ctx['name'],
+            'businessType': ctx['business_type'],
+            'city': ctx['city'],
+            'audience': ctx['audience'],
+            'offer': ctx.get('offer') or '',
+            'objective': personalize(objective, ctx),
+            'moduleTitle': module.title if module else None,
+            'topicTitle': topic.title if topic else None,
+            'estimatedMinutes': lab.estimated_minutes,
+            'passingScore': lab.passing_score,
+        },
+        'taskChecklist': [
+            {'index': i, 'label': personalize(task, ctx)}
+            for i, task in enumerate(lab.tasks or [])],
+        'inputChecklist': [
+            {'id': inp.get('id'), 'label': inp.get('label') or inp.get('id'),
+             'type': inp.get('type')}
+            for inp in (lab.inputs_schema or [])],
+    }
+
+
+def reference_material_dict(lab):
+    """Guide reference for this lab's module (draft, trainer-pending)."""
+    module = LasakModule.query.get(lab.module_id)
+    guide = {}
+    if module:
+        try:
+            from lasak_content.guide_alignment import GUIDE_MODULES
+            guide = GUIDE_MODULES.get(module.number) or {}
+        except Exception:
+            guide = {}
+    task = guide.get('student_task') or ''
+    return {
+        'moduleTitle': guide.get('title') or (module.title if module else None),
+        'subtopics': lab.guide_subtopics or guide.get('subtopics') or [],
+        'keyTakeaways': guide.get('takeaways') or [],
+        'aiAgentConnection': guide.get('ai_connection') or '',
+        'studentTask': task[:700],
+        'contentStatus': 'draft',
+        'label': 'Guide reference (draft, pending trainer verification)',
+    }
+
+
+def retry_hints(attempts):
+    """Weak-criteria hints after a low/failed attempt (no answers)."""
+    if not attempts:
+        return []
+    latest = attempts[0]
+    if latest.passed:
+        return []
+    ev = _evaluation_of(latest)
+    hints = []
+    for item in (ev.get('improvements') or [])[:3]:
+        hints.append({
+            'criterion': item.get('criterion'),
+            'hint': item.get('suggestion'),
+        })
+    if not hints:
+        for tip in (latest.feedback or [])[:3]:
+            hints.append({'criterion': None, 'hint': tip})
+    return hints
+
+
+def remedial_for_lab(student, lab, stats=None):
+    """Remedial loop after a failed/low lab: retry easier + sibling lab."""
+    stats = stats or _lab_stats_for_student(student.id, lab.id)
+    if not stats['attempts'] or stats['completed']:
+        return []
+    latest = stats['attempts'][0]
+    if latest.passed:
+        return []
+    weak = _evaluation_of(latest).get('weakCriteria') or []
+    weak_label = weak[0]['label'] if weak else None
+    out = [{
+        'kind': 'retry_lab',
+        'labSlug': lab.slug,
+        'title': f"Retry: {lab.title}",
+        'path': f'/labs/{lab.slug}',
+        'difficulty': 'beginner',
+        'reason': (f"Your last score was {round(float(latest.score), 1)}%. "
+                   + (f"Weakest area: {weak_label}. " if weak_label else '')
+                   + 'Retry at Beginner difficulty using the hints, then '
+                     'step back up.'),
+    }]
+    siblings = (LasakTopicLab.query
+                .filter(LasakTopicLab.module_id == lab.module_id,
+                        LasakTopicLab.id != lab.id,
+                        LasakTopicLab.status == 'published')
+                .order_by(LasakTopicLab.order_index, LasakTopicLab.id)
+                .all())
+    for sib in siblings:
+        sib_stats = _lab_stats_for_student(student.id, sib.id)
+        if not sib_stats['completed']:
+            out.append({
+                'kind': 'practice_lab',
+                'labSlug': sib.slug,
+                'title': sib.title,
+                'path': f'/labs/{sib.slug}',
+                'difficulty': 'beginner',
+                'reason': ('Related practice in the same module to build '
+                           'the weak skill before retrying.'),
+            })
+            break
+    return out
+
+
+def remedial_recommendations(student, limit=3):
+    """Dashboard remedial practice from failed/low lab attempts."""
+    attempts = (LasakLabAttempt.query.filter_by(student_id=student.id)
+                .order_by(LasakLabAttempt.submitted_at.desc(),
+                          LasakLabAttempt.id.desc()).all())
+    seen_labs = set()
+    out = []
+    for attempt in attempts:
+        if attempt.lab_id in seen_labs:
+            continue
+        seen_labs.add(attempt.lab_id)
+        lab = LasakTopicLab.query.get(attempt.lab_id)
+        if not lab or lab.status != 'published':
+            continue
+        recs = remedial_for_lab(student, lab)
+        if recs:
+            rec = dict(recs[0])
+            rec['lastScore'] = round(float(attempt.score or 0), 1)
+            rec['weakCriteria'] = (
+                _evaluation_of(attempt).get('weakCriteria') or [])[:2]
+            out.append(rec)
+        if len(out) >= limit:
+            break
+    return out
+
+
+def recent_simulation_results(student, limit=5):
+    attempts = (LasakLabAttempt.query.filter_by(student_id=student.id)
+                .order_by(LasakLabAttempt.submitted_at.desc(),
+                          LasakLabAttempt.id.desc()).limit(limit).all())
+    out = []
+    for attempt in attempts:
+        lab = LasakTopicLab.query.get(attempt.lab_id)
+        if not lab:
+            continue
+        module = LasakModule.query.get(lab.module_id)
+        out.append({
+            'attemptId': attempt.id,
+            'labSlug': lab.slug,
+            'labTitle': lab.title,
+            'moduleCode': module.code if module else None,
+            'score': round(float(attempt.score or 0), 1),
+            'passed': bool(attempt.passed),
+            'xpAwarded': int(attempt.xp_awarded or 0),
+            'difficulty': getattr(attempt, 'difficulty', None),
+            'durationSeconds': getattr(attempt, 'duration_seconds', None),
+            'submittedAt': (attempt.submitted_at.isoformat()
+                            if attempt.submitted_at else None),
+            'path': f'/labs/{lab.slug}',
+            'simulated': True,
+            'label': SIM_LABEL,
+        })
+    return out
