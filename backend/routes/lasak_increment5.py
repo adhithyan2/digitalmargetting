@@ -29,6 +29,7 @@ staff always review a stable submission.
 """
 import io
 import json
+import mimetypes
 import os
 import secrets
 import uuid
@@ -471,6 +472,13 @@ def _run_simulation(student, slug, entry, attempt):
                 f'+{xp_awarded} XP.', kind='simulation')
     attempt.xp_awarded = xp_awarded
     db.session.commit()
+    from lasak_analytics import record_event_safe
+    record_event_safe(
+        student.id, 'simulation_completed', 'simulation_attempt',
+        attempt.id,
+        {'simulation': slug, 'mode': attempt.mode,
+         'module_id': module.id if module else None,
+         'score': score, 'mastery': bool(mastery)})
     return _sim_attempt_dict(attempt, xp_awarded=xp_awarded), None
 
 
@@ -738,18 +746,16 @@ def upload_capstone_deliverable(kind):
     url = (request.form.get('url') or '').strip()
     if url and not _valid_url(url):
         return _error('url must be a valid http(s) URL', 400)
-    base = current_app.config.get('LASAK_UPLOAD_DIR') or os.path.join(
-        os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-        'uploads', 'lasak')
-    folder = os.path.join(base, str(student.id), 'capstone')
-    os.makedirs(folder, exist_ok=True)
     stored = f'{uuid.uuid4().hex}.{ext}'
-    upload.save(os.path.join(folder, stored))
+    # Via lasak_storage (local by default, S3 when configured).
+    from lasak_storage import get_lasak_storage
+    stored_path = get_lasak_storage(current_app.config).put(
+        student.id, stored, upload.read(),
+        content_type=upload.mimetype, subdir='capstone')
 
     deliverable = LasakCapstoneDeliverable.query.filter_by(
         project_id=project.id, kind=kind).first()
-    deliverable.file_path = os.path.join(
-        'lasak', str(student.id), 'capstone', stored)
+    deliverable.file_path = stored_path
     deliverable.original_name = original_name
     deliverable.file_size = file_size
     if title:
@@ -767,6 +773,57 @@ def upload_capstone_deliverable(kind):
     return jsonify({'simulated': False,
                     'deliverable': _deliverable_dict(deliverable),
                     'capstone': _capstone_dict(project, student)}), 201
+
+
+def _capstone_file_response(project, kind):
+    """Download one deliverable file via lasak_storage.
+
+    Caller has already authorised access to this student's capstone
+    (owner student, assigned staff, or platform admin). Storage
+    validates the stored path shape + owning student, so a tampered
+    file_path cannot reach another student's file.
+    """
+    if kind not in CAPSTONE_KINDS:
+        return _error('Unknown deliverable kind', 404)
+    deliverable = LasakCapstoneDeliverable.query.filter_by(
+        project_id=project.id, kind=kind).first()
+    if not deliverable or not deliverable.file_path:
+        return _error('This deliverable has no file', 404)
+    from lasak_storage import get_lasak_storage
+    data = get_lasak_storage(current_app.config).get(
+        deliverable.file_path, project.student_id)
+    if data is None:
+        return _error('Deliverable file not found', 404)
+    download_name = os.path.basename(deliverable.original_name or '') \
+        or os.path.basename(deliverable.file_path)
+    mimetype = mimetypes.guess_type(download_name)[0] \
+        or 'application/octet-stream'
+    return send_file(io.BytesIO(data), mimetype=mimetype,
+                     as_attachment=True,
+                     download_name=download_name)
+
+
+@lasak_increment5_bp.route(
+    '/capstone/deliverables/<kind>/file', methods=['GET'])
+def download_own_capstone_file(kind):
+    student, err = _student_or_error()
+    if err:
+        return err
+    project = LasakCapstoneProject.query.filter_by(
+        student_id=student.id).first()
+    if not project:
+        return _error('Capstone not found', 404)
+    return _capstone_file_response(project, kind)
+
+
+@lasak_increment5_bp.route(
+    '/staff/capstone/<int:student_id>/deliverables/<kind>/file',
+    methods=['GET'])
+def staff_download_capstone_file(student_id, kind):
+    _admin, project, err = _staff_capstone_or_error(student_id)
+    if err:
+        return err
+    return _capstone_file_response(project, kind)
 
 
 @lasak_increment5_bp.route('/capstone/submit', methods=['POST'])
@@ -793,6 +850,9 @@ def submit_capstone():
     for deliverable in project.deliverables:
         deliverable.status = 'submitted'
     db.session.commit()
+    from lasak_analytics import record_event_safe
+    record_event_safe(student.id, 'capstone_submitted',
+                      'capstone_project', project.id, {})
     return jsonify({'simulated': False,
                     'capstone': _capstone_dict(project, student)})
 
@@ -928,6 +988,11 @@ def staff_review_capstone(student_id):
             f'Please revise your capstone project. '
             f'Feedback: {feedback}', kind='capstone')
     db.session.commit()
+    if decision == 'approve':
+        from lasak_analytics import record_event_safe
+        record_event_safe(student_id, 'capstone_approved',
+                          'capstone_project', project.id,
+                          {'marks': marks})
     payload = _capstone_dict(project, student)
     payload['xpAwarded'] = xp_awarded
     return jsonify({'simulated': False, 'capstone': payload})
@@ -1041,6 +1106,9 @@ def issue_certificate():
         f'Your certificate for {cert.course_title} has been issued. '
         f'Verification code: {cert.code}', kind='certificate')
     db.session.commit()
+    from lasak_analytics import record_event_safe
+    record_event_safe(student.id, 'certificate_issued', 'certificate',
+                      cert.id, {'course_id': cert.course_id})
     return jsonify({'simulated': False, 'alreadyIssued': False,
                     'certificate': _certificate_dict(cert, student)}), 201
 
@@ -1065,8 +1133,9 @@ def _certificate_pdf(cert, student):
     (long names/courses wrap via Paragraph). Text is the real record:
     student name, course title, issue date, verification code and
     verify URL (``LASAK_PUBLIC_BASE_URL`` env + ``/verify/<code>``,
-    or the ``/verify/<code>`` path when no public base is set). No QR
-    code: the ``qrcode`` package is not in requirements."""
+    or the ``/verify/<code>`` path when no public base is set).
+    Increment 9: a QR code of the verify URL/code is drawn with
+    reportlab's built-in barcode widget (no new dependency)."""
     from reportlab.lib.colors import HexColor, white
     from reportlab.lib.pagesizes import A4, landscape
     from reportlab.lib.styles import ParagraphStyle
@@ -1159,6 +1228,26 @@ def _certificate_pdf(cert, student):
     pdf.setFillColor(muted)
     pdf.setFont('Helvetica', 11)
     pdf.drawCentredString(width / 2, 80, f'Verify at {verify_text}')
+
+    # QR code (bottom-right, inside the inner border) encoding the
+    # full verify URL when a public base is configured, else the
+    # verification code itself. reportlab.graphics.barcode is part
+    # of the existing reportlab dependency.
+    try:
+        from reportlab.graphics import renderPDF
+        from reportlab.graphics.barcode.qr import QrCodeWidget
+        from reportlab.graphics.shapes import Drawing
+        qr_size = 84
+        drawing = Drawing(qr_size, qr_size)
+        drawing.add(QrCodeWidget(verify_text, barWidth=qr_size,
+                                 barHeight=qr_size))
+        renderPDF.draw(drawing, pdf, width - 56 - qr_size, 52)
+        pdf.setFillColor(muted)
+        pdf.setFont('Helvetica', 8)
+        pdf.drawCentredString(width - 56 - qr_size / 2, 42,
+                              'Scan to verify')
+    except Exception:
+        pass  # QR is an aid; the printed code/URL remain authoritative
 
     pdf.showPage()
     pdf.save()

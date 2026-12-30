@@ -1,8 +1,9 @@
 """LASAK Increment 7 tests: curriculum search, bookmarks, student
 insights, certificate PDF.
 
-Own minimal Flask app (Increment 7 + Increment 5 blueprints) on a
-temp SQLite DB seeded via ``seed_lasak``, same pattern as the
+Own minimal Flask app (Increment 7 + Increment 5 blueprints) on an
+isolated DB (conftest.isolated_test_database_uri: temp SQLite by
+default, own PostgreSQL database when TEST_DATABASE_URL is set) seeded via ``seed_lasak``, same pattern as the
 Increment 5 tests. Assertions avoid exact seed counts: search and
 recommendation fixtures create their own uniquely-tokenised rows,
 and certificate completion iterates whatever modules exist.
@@ -14,7 +15,7 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from conftest import auth_header
+from conftest import auth_header, isolated_test_database_uri
 
 _counter = itertools.count(7000)
 TOKEN = 'zqxwvut'
@@ -40,7 +41,8 @@ def inc7_app(tmp_path_factory):
     flask_app = Flask(__name__)
     flask_app.config.update(
         TESTING=True,
-        SQLALCHEMY_DATABASE_URI=f'sqlite:///{tmp}/inc7.db',
+        SQLALCHEMY_DATABASE_URI=isolated_test_database_uri(
+            'inc7features', f'sqlite:///{tmp}/inc7.db'),
         SQLALCHEMY_TRACK_MODIFICATIONS=False,
         SECRET_KEY='test-only-secret-key-not-for-production',
         JWT_SECRET_KEY='test-only-jwt-secret-not-for-production',

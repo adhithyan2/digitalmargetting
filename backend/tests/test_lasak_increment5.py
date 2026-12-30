@@ -5,7 +5,9 @@ certificates, admin content editors/rubrics, settings wiring
 The coordinator wires ``lasak_increment5_bp`` + model imports into
 ``app.create_app``/``migrations/env.py``; until then (and afterwards,
 harmlessly) these tests build their own minimal Flask app with the
-Increment 5 + activities blueprints on a temp SQLite DB, seeded via
+Increment 5 + activities blueprints on an isolated DB
+(conftest.isolated_test_database_uri: temp SQLite by
+default, own PostgreSQL database when TEST_DATABASE_URL is set), seeded via
 ``seed_lasak``. Simulation tests use the real ``p1_sims`` registry
 when present (skipped otherwise) and a forced-missing module for the
 503 path.
@@ -17,7 +19,7 @@ import uuid
 
 import pytest
 
-from conftest import auth_header
+from conftest import auth_header, isolated_test_database_uri
 
 _counter = itertools.count(9000)
 
@@ -39,7 +41,8 @@ def inc5_app(tmp_path_factory):
     flask_app = Flask(__name__)
     flask_app.config.update(
         TESTING=True,
-        SQLALCHEMY_DATABASE_URI=f'sqlite:///{tmp}/inc5.db',
+        SQLALCHEMY_DATABASE_URI=isolated_test_database_uri(
+            'inc5', f'sqlite:///{tmp}/inc5.db'),
         SQLALCHEMY_TRACK_MODIFICATIONS=False,
         SECRET_KEY='test-only-secret-key-not-for-production',
         JWT_SECRET_KEY='test-only-jwt-secret-not-for-production',

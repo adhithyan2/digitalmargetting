@@ -158,6 +158,14 @@ class Config:
     S3_ENDPOINT_URL = os.getenv('S3_ENDPOINT_URL') or None
     S3_REGION = os.getenv('S3_REGION') or os.getenv('AWS_REGION') or None
 
+    # Admin backup/restore API (Increment 11, routes/lasak_pilot.py):
+    # where lasak-backup-*.tar.gz / lasak-pg-*.dump archives live.
+    # Point LASAK_BACKUP_DIR at durable storage in production; the
+    # default backend/backups is pilot/local only. pg_dump/pg_restore
+    # are located via LASAK_PG_BIN_DIR or PATH (scripts/backup_restore.py).
+    BACKUP_DIR = os.getenv('LASAK_BACKUP_DIR') or os.path.join(
+        _BACKEND_DIR, 'backups')
+
     LOG_LEVEL = os.getenv('LOG_LEVEL', 'INFO')
     # Cap request bodies (largest legit payload: 25 MB tutor audio).
     MAX_CONTENT_LENGTH = _env_int('MAX_CONTENT_LENGTH', 32 * 1024 * 1024)

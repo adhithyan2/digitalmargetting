@@ -84,13 +84,21 @@ See also `docs/PRODUCTION_CHECKLIST.md` (platform blockers) and
       python scripts/backup_restore.py restore --archive backups/<file> \
         --db /tmp/scratch.db --uploads /tmp/scratch-uploads \
         --i-understand-restore   # add --force only to overwrite
-      # Postgres (pilot/prod; --dry-run prints the exact command):
+      # Postgres (pilot/prod; pg_dump/pg_restore required via
+      # LASAK_PG_BIN_DIR or PATH, missing binaries fail loudly;
+      # each .dump has a .manifest.json sha256 sidecar; restore
+      # refuses a different database name without
+      # --allow-different-database; --dry-run prints the command):
       DATABASE_URL=postgresql://... python scripts/backup_restore.py \
         backup --postgres --out-dir backups
       DATABASE_URL=postgresql://... python scripts/backup_restore.py \
         restore --postgres --archive backups/<file>.dump \
         --i-understand-restore
       ```
+- [ ] Admin UI alternative (Increment 11): LASAK Admin -> Backups
+      tab (platform admin only) creates/verifies/restores archives
+      in `LASAK_BACKUP_DIR`; restore requires typing RESTORE plus a
+      maintenance window. CLI remains the rehearsal path.
 - [ ] Uploads backup: bucket versioning/lifecycle (S3) or included
       in the tarball (local uploads, manifest sha256-verified).
 

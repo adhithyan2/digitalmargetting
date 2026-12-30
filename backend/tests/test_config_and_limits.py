@@ -1,6 +1,8 @@
 """Config fail-fast, CORS allowlist, auth rate limiting, seed admin."""
 import pytest
 
+from conftest import isolated_test_database_uri
+
 
 def test_production_missing_secret_raises():
     from config import resolve_secret
@@ -82,7 +84,7 @@ def test_seed_admin_refuses_without_env():
 def test_seed_admin_main_end_to_end(tmp_path):
     import seed_admin
 
-    uri = f"sqlite:///{tmp_path / 'seed.db'}"
+    uri = isolated_test_database_uri('seedadmin', f"sqlite:///{tmp_path / 'seed.db'}")
     env = {'ADMIN_EMAIL': 'cli@example.test',
            'ADMIN_PASSWORD': 'a-long-enough-password'}
     assert seed_admin.main(environ=env, database_uri=uri) == 0
