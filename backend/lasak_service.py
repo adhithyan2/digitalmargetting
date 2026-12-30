@@ -134,6 +134,10 @@ def seed_lasak(demo_student_email=None):
     from lasak_seed_increment7 import seed_increment7
     activity_counts.update(seed_increment7())
 
+    # Topic Simulator Labs (Modules 01–03, draft pending verification).
+    from lasak_labs_service import seed_topic_labs
+    activity_counts.update(seed_topic_labs())
+
     result = {
         'course_id': course.id,
         'phases': LasakPhase.query.filter_by(course_id=course.id).count(),

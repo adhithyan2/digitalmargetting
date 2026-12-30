@@ -413,15 +413,14 @@ def submit_assignment(assignment_id):
             return _error('File is too large (max 10MB)', 400)
         if file_size == 0:
             return _error('Uploaded file is empty', 400)
-        base = current_app.config.get('LASAK_UPLOAD_DIR') or os.path.join(
-            os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-            'uploads', 'lasak')
-        folder = os.path.join(base, str(student.id))
-        os.makedirs(folder, exist_ok=True)
         stored = f'{uuid.uuid4().hex}.{ext}'
-        upload.save(os.path.join(folder, stored))
-        # Relative server-side path only; never exposed in API payloads.
-        file_path = os.path.join('lasak', str(student.id), stored)
+        # Via lasak_storage (local disk by default, S3-compatible
+        # when STORAGE_BACKEND=s3); DB value is the relative
+        # server-side path only, never exposed in API payloads.
+        from lasak_storage import get_lasak_storage
+        file_path = get_lasak_storage(current_app.config).put(
+            student.id, stored, upload.read(),
+            content_type=upload.mimetype)
 
     if not text and not url and not file_path:
         return _error('Provide at least one of text, url, or file', 400)
@@ -433,6 +432,13 @@ def submit_assignment(assignment_id):
         submitted_at=datetime.utcnow())
     db.session.add(submission)
     db.session.commit()
+    from lasak_analytics import record_event_safe
+    record_event_safe(
+        student.id, 'assignment_submitted', 'assignment_submission',
+        submission.id,
+        {'assignment_id': assignment.id,
+         'module_id': assignment.module_id,
+         'has_file': bool(file_path)})
     return jsonify({'simulated': False,
                     'submission': submission_dict(submission)}), 201
 
@@ -693,6 +699,14 @@ def review_submission(submission_id):
                 f'Your submission for "{title}" was rejected. '
                 f'Feedback: {feedback}')
     db.session.commit()
+    if decision == 'approve':
+        from lasak_analytics import record_event_safe
+        record_event_safe(
+            submission.student_id, 'assignment_approved',
+            'assignment_submission', submission.id,
+            {'assignment_id': submission.assignment_id,
+             'module_id': assignment.module_id if assignment else None,
+             'marks': marks})
     result = _submission_with_context(submission)
     result['xpAwarded'] = xp_awarded
     return jsonify({'simulated': False, 'submission': result})
@@ -1026,6 +1040,13 @@ def _run_simulation(student, attempt):
                     kind='simulation')
     attempt.xp_awarded = xp_awarded
     db.session.commit()
+    from lasak_analytics import record_event_safe
+    record_event_safe(
+        student.id, 'simulation_completed', 'simulation_attempt',
+        attempt.id,
+        {'simulation': 'google_ads', 'mode': attempt.mode,
+         'module_id': module6.id if module6 else None,
+         'score': score, 'mastery': bool(mastery)})
     return _sim_attempt_dict(attempt, xp_awarded=xp_awarded), None
 
 

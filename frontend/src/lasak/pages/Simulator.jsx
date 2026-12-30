@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
-  BarElement, CategoryScale, Chart as ChartJS, Legend, LinearScale, LineElement, PointElement, Tooltip,
+  BarController, BarElement, CategoryScale, Chart as ChartJS, Legend, LinearScale,
+  LineController, LineElement, PointElement, Tooltip,
 } from 'chart.js';
 import { Chart } from 'react-chartjs-2';
 import AppShell from '../components/AppShell';
@@ -16,7 +17,13 @@ import {
   saveGoogleAdsDraft, submitGoogleAdsSimulation,
 } from '../services/lasakApi';
 
-ChartJS.register(CategoryScale, LinearScale, BarElement, LineElement, PointElement, Tooltip, Legend);
+// BarController/LineController are required with the generic <Chart>
+// component (react-chartjs-2 typed components register their own); without
+// them the results page throws '"bar" is not a registered controller'.
+ChartJS.register(
+  CategoryScale, LinearScale, BarController, BarElement,
+  LineController, LineElement, PointElement, Tooltip, Legend,
+);
 
 // Google Ads simulator (Module 06). All scenario/results data is simulated
 // and badged as such. When the offline demo fixture is shown (source: demo)
@@ -721,22 +728,22 @@ export function GoogleAdsResults() {
     datasets: [
       {
         type: 'bar', label: 'Cost', data: attempt.daily.map((d) => d.cost),
-        backgroundColor: 'rgba(96,165,250,.55)', borderColor: '#60A5FA', yAxisID: 'y',
+        backgroundColor: 'rgba(37,99,235,.55)', borderColor: '#2563EB', yAxisID: 'y',
       },
       {
         type: 'line', label: 'Conversions', data: attempt.daily.map((d) => d.conversions),
-        borderColor: '#2DD4BF', backgroundColor: '#2DD4BF', tension: 0.3, yAxisID: 'y1',
+        borderColor: '#0D9488', backgroundColor: '#0D9488', tension: 0.3, yAxisID: 'y1',
       },
     ],
   };
   const chartOptions = {
     responsive: true, maintainAspectRatio: false,
     interaction: { mode: 'index', intersect: false },
-    plugins: { legend: { labels: { color: '#CBD5E1' } } },
+    plugins: { legend: { labels: { color: '#64748B' } } },
     scales: {
-      x: { ticks: { color: '#94A3B8' }, grid: { color: 'rgba(51,65,85,.5)' } },
-      y: { type: 'linear', position: 'left', title: { display: true, text: 'Cost', color: '#94A3B8' }, ticks: { color: '#94A3B8' }, grid: { color: 'rgba(51,65,85,.5)' } },
-      y1: { type: 'linear', position: 'right', title: { display: true, text: 'Conversions', color: '#94A3B8' }, ticks: { color: '#94A3B8' }, grid: { drawOnChartArea: false } },
+      x: { ticks: { color: '#64748B' }, grid: { color: '#E2E8F0' } },
+      y: { type: 'linear', position: 'left', title: { display: true, text: 'Cost', color: '#64748B' }, ticks: { color: '#64748B' }, grid: { color: '#E2E8F0' } },
+      y1: { type: 'linear', position: 'right', title: { display: true, text: 'Conversions', color: '#64748B' }, ticks: { color: '#64748B' }, grid: { drawOnChartArea: false } },
     },
   };
 
@@ -792,9 +799,9 @@ export function GoogleAdsResults() {
 
       <div className="tw-grid tw-gap-4 sm:tw-grid-cols-2 lg:tw-grid-cols-5 tw-mb-4" aria-label="Simulated metrics">
         <StatCard icon="bi-eye" label="Impressions" value={fmt(metrics.impressions)} />
-        <StatCard icon="bi-cursor" label="Clicks" value={fmt(metrics.clicks)} hint={`CTR ${fmt(metrics.ctr, 2)}%`} />
+        <StatCard icon="bi-cursor" label="Clicks" value={fmt(metrics.clicks)} hint={`CTR ${fmt(metrics.ctr * 100, 2)}%`} />
         <StatCard icon="bi-wallet2" label="Cost" value={fmt(metrics.cost, 2)} hint={`Avg CPC ${fmt(metrics.avgCpc, 2)}`} />
-        <StatCard icon="bi-bullseye" label="Conversions" value={fmt(metrics.conversions, 1)} hint={`${fmt(metrics.conversionRate, 2)}% rate`} />
+        <StatCard icon="bi-bullseye" label="Conversions" value={fmt(metrics.conversions, 1)} hint={`${fmt(metrics.conversionRate * 100, 2)}% rate`} />
         <StatCard icon="bi-graph-up-arrow" label="ROAS" value={`${fmt(metrics.roas, 2)}×`} hint={`CPA ${fmt(metrics.cpa, 2)} · Revenue ${fmt(metrics.revenue, 2)}`} />
       </div>
 

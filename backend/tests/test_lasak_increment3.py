@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from conftest import auth_header
+from conftest import auth_header, isolated_test_database_uri
 
 _counter = itertools.count(1000)
 
@@ -688,11 +688,11 @@ def test_migration_0003_upgrade_downgrade(tmp_path, monkeypatch):
     from sqlalchemy import create_engine, inspect
 
     backend_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    db_path = tmp_path / 'inc3.db'
-    monkeypatch.setenv('DATABASE_URL', f'sqlite:///{db_path}')
+    uri = isolated_test_database_uri('migration_inc3', f"sqlite:///{tmp_path / 'inc3.db'}")
+    monkeypatch.setenv('DATABASE_URL', uri)
     cfg = AlembicConfig(os.path.join(backend_dir, 'alembic.ini'))
     command.upgrade(cfg, 'head')
-    engine = create_engine(f'sqlite:///{db_path}')
+    engine = create_engine(uri)
     tables = set(inspect(engine).get_table_names())
     for table in ('lasak_activities', 'lasak_activity_questions',
                   'lasak_activity_attempts', 'lasak_assignments',

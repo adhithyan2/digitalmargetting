@@ -16,6 +16,8 @@ import tarfile
 import pytest
 from sqlalchemy import text
 
+from conftest import isolated_test_database_uri
+
 _BACKEND = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -27,11 +29,18 @@ def _load_script(name):
     return module
 
 
-CREATE_ANALYTICS = (
-    'CREATE TABLE IF NOT EXISTS lasak_analytics_events ('
-    'id INTEGER PRIMARY KEY AUTOINCREMENT, student_id INTEGER, '
-    'event_type VARCHAR(60), entity_type VARCHAR(40), '
-    'entity_id INTEGER, "metadata" JSON, created_at DATETIME)')
+def _create_analytics_sql(uri):
+    # Dialect-aware (Increment 10): AUTOINCREMENT/DATETIME are
+    # SQLite-only; PostgreSQL needs SERIAL/TIMESTAMP.
+    if uri.startswith('postgresql'):
+        id_col, ts_col = 'id SERIAL PRIMARY KEY', 'TIMESTAMP'
+    else:
+        id_col = 'id INTEGER PRIMARY KEY AUTOINCREMENT'
+        ts_col = 'DATETIME'
+    return ('CREATE TABLE IF NOT EXISTS lasak_analytics_events ('
+            f'{id_col}, student_id INTEGER, '
+            'event_type VARCHAR(60), entity_type VARCHAR(40), '
+            f'entity_id INTEGER, "metadata" JSON, created_at {ts_col})')
 
 
 @pytest.fixture(scope='module')
@@ -42,8 +51,10 @@ def pilot(tmp_path_factory):
     from routes.lasak_pilot import lasak_pilot_bp
 
     db_path = tmp_path_factory.mktemp('pilot') / 'pilot.db'
+    uri = isolated_test_database_uri('inc8pilot',
+                                     f'sqlite:///{db_path}')
     app = create_app({'TESTING': True,
-                      'SQLALCHEMY_DATABASE_URI': f'sqlite:///{db_path}',
+                      'SQLALCHEMY_DATABASE_URI': uri,
                       'AUTH_RATE_LIMIT_ENABLED': False})
     if 'lasak_pilot' not in app.blueprints:
         app.register_blueprint(lasak_pilot_bp, url_prefix='/api/lasak')
@@ -58,14 +69,14 @@ def pilot(tmp_path_factory):
         db.session.add_all([alice, bob, admin])
         db.session.commit()
         with db.engine.begin() as conn:
-            conn.execute(text(CREATE_ANALYTICS))
+            conn.execute(text(_create_analytics_sql(uri)))
         ids = {'alice': alice.id, 'bob': bob.id, 'admin': admin.id}
     tokens = {name: generate_token(ids[name], role) for name, role in
               [('alice', 'student'), ('bob', 'student'),
                ('admin', 'admin')]}
     tokens['staff'] = generate_token(ids['admin'], 'staff')
     return {'app': app, 'client': app.test_client(), 'ids': ids,
-            'tokens': tokens}
+            'tokens': tokens, 'uri': uri}
 
 
 def _auth(token):
@@ -75,7 +86,7 @@ def _auth(token):
 def _clear_events(pilot):
     from models import db
     with pilot['app'].app_context(), db.engine.begin() as conn:
-        conn.execute(text(CREATE_ANALYTICS))
+        conn.execute(text(_create_analytics_sql(pilot['uri'])))
         conn.execute(text('DELETE FROM lasak_analytics_events'))
 
 
@@ -103,7 +114,11 @@ def test_record_event_allowlist_and_pii_strip(pilot):
                 'SELECT event_type, "metadata" FROM '
                 'lasak_analytics_events')).fetchall()
     assert len(rows) == 1
-    assert json.loads(rows[0][1]) == {'module_id': 6}
+    # SQLite returns JSON columns as text, PostgreSQL as dict.
+    meta = rows[0][1]
+    if isinstance(meta, str):
+        meta = json.loads(meta)
+    assert meta == {'module_id': 6}
 
 
 def test_post_event_frontend_subset_and_own_only(pilot):
@@ -195,9 +210,12 @@ def test_funnel_admin_only_and_counts(pilot):
     assert data['activeStudents28d'] == 2
     assert data['conversion']['lessonToActivity'] == {
         'fromStudents': 2, 'convertedStudents': 1, 'rate': 0.5}
+    # Increment 9: module funnel also counts simulation/assignment.
     assert data['moduleFunnel'] == [{
         'moduleId': '6', 'lessonCompleted': 2, 'activityCompleted': 1,
-        'moduleCompleted': 1, 'distinctStudents': 2}]
+        'moduleCompleted': 1, 'simulationCompleted': 0,
+        'assignmentSubmitted': 0, 'assignmentApproved': 0,
+        'distinctStudents': 2}]
     bad = client.get('/api/lasak/admin/analytics/funnel?from=nope',
                      headers=_auth(tokens['admin']))
     assert bad.status_code == 400
@@ -232,7 +250,7 @@ def test_missing_analytics_table_degrades_to_503(pilot):
         assert funnel.get_json()['analyticsAvailable'] is False
     finally:
         with pilot['app'].app_context(), db.engine.begin() as conn:
-            conn.execute(text(CREATE_ANALYTICS))
+            conn.execute(text(_create_analytics_sql(pilot['uri'])))
 
 
 # --- demo cohort --------------------------------------------------------

@@ -8,7 +8,14 @@ import {
 
 test('register a new student, then log in to the dashboard', async ({ page, request }) => {
   const colleges = await (await request.get(`${API_BASE}/college/public-colleges`)).json();
-  test.skip(!colleges.colleges?.length, 'No college seeded — run seed_lasak.py first');
+  // Global setup guarantees a seeded college; missing seed is a failure,
+  // not a skip (unless setup was explicitly skipped by the caller).
+  if (!colleges.colleges?.length) {
+    test.skip(process.env.E2E_SKIP_SETUP === '1',
+      'No college seeded and E2E_SKIP_SETUP=1');
+    throw new Error('No college seeded — global setup should have seeded '
+      + 'one; check the [e2e setup] output / seed_lasak.py');
+  }
   const college = colleges.colleges[0];
   const email = `e2e.${Date.now()}@example.com`;
 
@@ -19,7 +26,12 @@ test('register a new student, then log in to the dashboard', async ({ page, requ
   await page.locator('select[name="college_id"]').selectOption(String(college.id));
   const department = page.locator('select[name="department"]');
   const options = await department.locator('option').all();
-  test.skip(options.length < 2, 'Seeded college has no departments');
+  if (options.length < 2) {
+    test.skip(process.env.E2E_SKIP_SETUP === '1',
+      'Seeded college has no departments and E2E_SKIP_SETUP=1');
+    throw new Error('Seeded college has no departments — global setup '
+      + 'should have seeded one; check seed_lasak.py');
+  }
   await department.selectOption({ index: 1 });
   await page.getByPlaceholder('Min 8 characters').fill(STUDENT.password);
   await page.getByPlaceholder('Confirm your password').fill(STUDENT.password);

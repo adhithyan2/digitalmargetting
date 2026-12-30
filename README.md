@@ -186,6 +186,15 @@ python -m pytest tests/ -q
   are listed in `backend/SECURITY.md`. Fix them before real
   student data or any public deployment.
 
+## Topic Simulator Labs (Modules 01–03)
+
+Hands-on, server-scored topic labs with per-student practice brands,
+live simulated results, deterministic rubrics, and improvement-delta
+XP (no double XP). Seeded automatically by `python seed_lasak.py`
+(requires Alembic migration `0011_topic_labs` on managed DBs). See
+[`docs/TOPIC_LABS.md`](docs/TOPIC_LABS.md) for architecture, APIs,
+included labs, and how to add Modules 04–18.
+
 ## Deployment (Option A, prepared — not deployed)
 
 Render (Flask backend + Postgres, `render.yaml`) + Vercel

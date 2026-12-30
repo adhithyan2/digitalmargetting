@@ -2,22 +2,22 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 
 export function GlassCard({ children, className = '', as: Tag = 'section', ...rest }) {
-  return <Tag className={`lasak-glass tw-rounded-lasakLg tw-shadow-glass tw-p-5 tw-min-w-0 ${className}`} {...rest}>{children}</Tag>;
+  return <Tag className={`lasak-glass tw-rounded-2xl tw-shadow-glass tw-p-5 sm:tw-p-6 tw-min-w-0 ${className}`} {...rest}>{children}</Tag>;
 }
 
 export function Button({ children, to, variant = 'primary', className = '', ...rest }) {
   const styles = {
-    primary: 'tw-bg-primaryContainer tw-text-white hover:tw-bg-primary hover:tw-text-canvas',
-    ghost: 'tw-border tw-border-solid tw-border-outlineVariant tw-text-ink hover:tw-border-primary hover:tw-text-primary',
-    gold: 'tw-bg-gold tw-text-canvas hover:tw-opacity-90',
+    primary: 'tw-bg-primary tw-text-white tw-shadow-glass hover:tw-bg-[#1D4ED8]',
+    ghost: 'tw-bg-surface tw-border tw-border-solid tw-border-outlineVariant tw-text-ink hover:tw-border-[#BFDBFE] hover:tw-bg-[#EFF6FF] hover:tw-text-primary',
+    gold: 'tw-bg-gold tw-text-white hover:tw-bg-[#B45309]',
   }[variant];
-  const cls = `tw-inline-flex tw-items-center tw-justify-center tw-gap-2 tw-min-h-[44px] tw-px-5 tw-py-2 tw-rounded-lasak tw-font-semibold tw-text-sm tw-transition-colors tw-duration-state disabled:tw-opacity-50 ${styles} ${className}`;
+  const cls = `tw-inline-flex tw-items-center tw-justify-center tw-gap-2 tw-min-h-[44px] tw-px-5 tw-py-2 tw-rounded-xl tw-font-semibold tw-text-sm tw-transition-colors tw-duration-state disabled:tw-opacity-50 ${styles} ${className}`;
   return to ? <Link to={to} className={cls} {...rest}>{children}</Link> : <button type="button" className={cls} {...rest}>{children}</button>;
 }
 
-export function Chip({ icon, children, tone = 'tw-text-primary tw-border-outlineVariant' }) {
+export function Chip({ icon, children, tone = 'tw-text-primary tw-border-[#BFDBFE] tw-bg-[#EFF6FF]' }) {
   return (
-    <span className={`tw-inline-flex tw-items-center tw-gap-1.5 tw-px-3 tw-py-1 tw-rounded-full tw-border tw-border-solid tw-bg-container tw-text-xs tw-font-semibold ${tone}`}>
+    <span className={`tw-inline-flex tw-items-center tw-gap-1.5 tw-px-3 tw-py-1 tw-rounded-full tw-border tw-border-solid tw-text-xs tw-font-semibold ${tone}`}>
       {icon && <i className={`bi ${icon}`} aria-hidden="true" />}{children}
     </span>
   );
@@ -26,13 +26,13 @@ export function Chip({ icon, children, tone = 'tw-text-primary tw-border-outline
 export function SimulatedDataBadge({ fallbackReason } = {}) {
   return (
     <span title={fallbackReason ? `Live data unavailable (${fallbackReason}); showing demo data.` : undefined}>
-      <Chip icon="bi-flask" tone="tw-text-tertiary tw-border-tertiaryContainer">Simulated demo data</Chip>
+      <Chip icon="bi-flask" tone="tw-text-tertiary tw-border-tertiaryContainer tw-bg-[#F0FDF9]">Simulated demo data</Chip>
     </span>
   );
 }
 
 export function LiveProgressChip() {
-  return <Chip icon="bi-broadcast" tone="tw-text-success tw-border-outlineVariant">Live progress</Chip>;
+  return <Chip icon="bi-broadcast" tone="tw-text-[#15803D] tw-border-[#BBF7D0] tw-bg-[#F0FDF4]">Live progress</Chip>;
 }
 
 // Shows the simulated badge only for demo data; real API data gets a subtle
@@ -46,10 +46,11 @@ export function DataSourceBadge({ simulated, fallbackReason }) {
 export function StatCard({ icon, label, value, hint }) {
   return (
     <GlassCard className="tw-flex tw-items-center tw-gap-4">
-      <span className="tw-flex tw-items-center tw-justify-center tw-w-11 tw-h-11 tw-rounded-lasak tw-bg-containerHigh tw-text-primary tw-text-xl" aria-hidden="true"><i className={`bi ${icon}`} /></span>
-      <span>
-        <span className="tw-block tw-font-mono tw-text-xl tw-font-semibold tw-tabular-nums">{value}</span>
-        <span className="tw-block tw-text-xs tw-text-muted">{label}{hint ? ` · ${hint}` : ''}</span>
+      <span className="tw-flex tw-shrink-0 tw-items-center tw-justify-center tw-w-11 tw-h-11 tw-rounded-xl tw-bg-[#EFF6FF] tw-text-primary tw-text-xl" aria-hidden="true"><i className={`bi ${icon}`} /></span>
+      <span className="tw-min-w-0">
+        <span className="tw-block tw-text-xs tw-font-semibold tw-text-muted">{label}</span>
+        <span className="tw-block tw-font-display tw-text-2xl tw-font-bold tw-text-ink tw-tabular-nums tw-leading-tight">{value}</span>
+        {hint && <span className="tw-block tw-text-xs tw-text-muted">{hint}</span>}
       </span>
     </GlassCard>
   );
@@ -59,8 +60,8 @@ export function ProgressBar({ percent, label, ariaLabel, tone = 'tw-bg-primary' 
   const clamped = Math.max(0, Math.min(100, percent));
   return (
     <div>
-      {label && <div className="tw-flex tw-justify-between tw-text-xs tw-text-muted tw-mb-1"><span>{label}</span><span className="tw-font-mono tw-tabular-nums">{clamped}%</span></div>}
-      <div className="tw-h-2.5 tw-rounded-full tw-bg-containerHigh tw-overflow-hidden" role="progressbar" aria-valuenow={clamped} aria-valuemin={0} aria-valuemax={100} aria-label={ariaLabel || label || 'Progress'}>
+      {label && <div className="tw-flex tw-justify-between tw-gap-2 tw-text-xs tw-text-muted tw-mb-1.5"><span>{label}</span><span className="tw-font-semibold tw-text-ink tw-tabular-nums">{clamped}%</span></div>}
+      <div className="tw-h-2 tw-rounded-full tw-bg-containerHigh tw-overflow-hidden" role="progressbar" aria-valuenow={clamped} aria-valuemin={0} aria-valuemax={100} aria-label={ariaLabel || label || 'Progress'}>
         <div className={`lasak-bar tw-h-full tw-rounded-full ${tone}`} style={{ width: `${clamped}%` }} />
       </div>
     </div>
@@ -68,7 +69,7 @@ export function ProgressBar({ percent, label, ariaLabel, tone = 'tw-bg-primary' 
 }
 
 export function SkillScore({ skill }) {
-  const tone = skill.score >= 65 ? 'tw-bg-success' : skill.score >= 40 ? 'tw-bg-primary' : 'tw-bg-secondary';
+  const tone = skill.score >= 65 ? 'tw-bg-success' : skill.score >= 40 ? 'tw-bg-primary' : 'tw-bg-gold';
   const components = Array.isArray(skill.components) ? skill.components : [];
   const hasEvidence = skill.evidenceCount != null;
   return (
@@ -76,7 +77,7 @@ export function SkillScore({ skill }) {
       <ProgressBar percent={skill.score} label={skill.label} tone={tone} />
       {(skill.weak || hasEvidence) && (
         <p className="tw-flex tw-flex-wrap tw-gap-1.5 tw-mt-1.5">
-          {skill.weak && <Chip icon="bi-exclamation-circle" tone="tw-text-gold tw-border-gold">Weak — focus here</Chip>}
+          {skill.weak && <Chip icon="bi-exclamation-circle" tone="tw-text-[#B45309] tw-border-[#FDE68A] tw-bg-[#FFFBEB]">Weak — focus here</Chip>}
           {hasEvidence && (
             <Chip icon="bi-clipboard-data">
               {skill.evidenceCount} evidence item{skill.evidenceCount === 1 ? '' : 's'}
@@ -113,7 +114,7 @@ export function SkillFormulaNote({ formula }) {
 
 export function BadgeChip({ badge }) {
   return (
-    <span className={`tw-inline-flex tw-items-center tw-gap-2 tw-px-3 tw-py-2 tw-rounded-lasak tw-border tw-border-solid tw-text-sm tw-font-semibold ${badge.earned ? 'tw-border-gold tw-text-gold tw-bg-container' : 'tw-border-outlineVariant tw-text-muted tw-bg-surface'}`} aria-label={`${badge.label}${badge.earned ? ', earned' : ', not earned yet'}`}>
+    <span className={`tw-inline-flex tw-items-center tw-gap-2 tw-px-3 tw-py-2 tw-rounded-xl tw-border tw-border-solid tw-text-sm tw-font-semibold ${badge.earned ? 'tw-border-[#FDE68A] tw-text-[#B45309] tw-bg-[#FFFBEB]' : 'tw-border-outlineVariant tw-text-muted tw-bg-containerLow'}`} aria-label={`${badge.label}${badge.earned ? ', earned' : ', not earned yet'}`}>
       <i className={`bi ${badge.earned ? badge.icon : 'bi-lock'}`} aria-hidden="true" />{badge.label}
     </span>
   );
@@ -151,7 +152,7 @@ export function ErrorState({ title = 'Could not load', message = 'Something went
 }
 
 // --- Increment 3 form / status primitives -----------------------------------
-const inputCls = 'tw-w-full tw-min-h-[44px] tw-px-3 tw-py-2 tw-rounded-lasak tw-border tw-border-solid tw-border-outlineVariant tw-bg-containerLow tw-text-ink tw-text-sm';
+const inputCls = 'tw-w-full tw-min-h-[44px] tw-px-3 tw-py-2 tw-rounded-xl tw-border tw-border-solid tw-border-outlineVariant tw-bg-surface tw-text-ink tw-text-sm focus:tw-border-primary';
 
 export function Field({ label, htmlFor, hint, children }) {
   return (
@@ -177,13 +178,13 @@ export function Select({ className = '', children, ...rest }) {
 
 export function Notice({ tone = 'error', children }) {
   const styles = tone === 'success'
-    ? 'tw-border-success tw-text-success'
+    ? 'tw-border-[#BBF7D0] tw-text-[#15803D] tw-bg-[#F0FDF4]'
     : tone === 'info'
-      ? 'tw-border-primary tw-text-primary'
-      : 'tw-border-error tw-text-error';
+      ? 'tw-border-[#BFDBFE] tw-text-primary tw-bg-[#EFF6FF]'
+      : 'tw-border-[#FECACA] tw-text-[#B91C1C] tw-bg-[#FEF2F2]';
   return (
     <div role={tone === 'error' ? 'alert' : 'status'}
-      className={`tw-rounded-lasak tw-border tw-border-solid tw-bg-container tw-px-4 tw-py-3 tw-text-sm tw-font-semibold ${styles}`}>
+      className={`tw-rounded-xl tw-border tw-border-solid tw-px-4 tw-py-3 tw-text-sm tw-font-semibold ${styles}`}>
       <i className={`bi ${tone === 'error' ? 'bi-exclamation-triangle' : tone === 'success' ? 'bi-check-circle' : 'bi-info-circle'} tw-mr-2`} aria-hidden="true" />
       {children}
     </div>
@@ -201,33 +202,44 @@ export function Stars({ count = 0, max = 3, label }) {
   );
 }
 
+// Status pills (Increment 12 reference style): light tinted background,
+// darker same-hue text, soft border — green completed, amber in progress /
+// revision, gray locked/draft, blue submitted/current, red rejected.
+const PILL = {
+  green: 'tw-text-[#15803D] tw-border-[#BBF7D0] tw-bg-[#DCFCE7]',
+  amber: 'tw-text-[#B45309] tw-border-[#FDE68A] tw-bg-[#FEF3C7]',
+  gray: 'tw-text-muted tw-border-outlineVariant tw-bg-container',
+  blue: 'tw-text-primary tw-border-[#BFDBFE] tw-bg-[#DBEAFE]',
+  red: 'tw-text-[#B91C1C] tw-border-[#FECACA] tw-bg-[#FEE2E2]',
+};
 const STATUS_LABELS = {
-  not_submitted: ['Not submitted', 'tw-text-muted tw-border-outlineVariant', 'bi-pencil'],
-  draft: ['Draft', 'tw-text-muted tw-border-outlineVariant', 'bi-pencil'],
-  submitted: ['Submitted', 'tw-text-primary tw-border-outlineVariant', 'bi-send-check'],
-  under_review: ['Under review', 'tw-text-primary tw-border-outlineVariant', 'bi-eye'],
-  approved: ['Approved', 'tw-text-success tw-border-outlineVariant', 'bi-check-circle-fill'],
-  passed: ['Passed', 'tw-text-success tw-border-outlineVariant', 'bi-check-circle-fill'],
-  revision_required: ['Revision required', 'tw-text-gold tw-border-gold', 'bi-arrow-repeat'],
-  revision: ['Revision required', 'tw-text-gold tw-border-gold', 'bi-arrow-repeat'],
-  rejected: ['Rejected', 'tw-text-error tw-border-error', 'bi-x-circle'],
-  failed: ['Not passed yet', 'tw-text-error tw-border-error', 'bi-x-circle'],
-  locked: ['Locked', 'tw-text-muted tw-border-outlineVariant', 'bi-lock-fill'],
-  available: ['Available', 'tw-text-success tw-border-outlineVariant', 'bi-play-fill'],
-  completed: ['Completed', 'tw-text-success tw-border-outlineVariant', 'bi-check-circle-fill'],
-  current: ['Current', 'tw-text-primary tw-border-outlineVariant', 'bi-play-fill'],
-  verified: ['Verified', 'tw-text-success tw-border-outlineVariant', 'bi-patch-check-fill'],
-  published: ['Published', 'tw-text-success tw-border-outlineVariant', 'bi-globe'],
-  in_review: ['In review', 'tw-text-primary tw-border-outlineVariant', 'bi-eye'],
-  archived: ['Archived', 'tw-text-muted tw-border-outlineVariant', 'bi-archive'],
-  active: ['Active', 'tw-text-success tw-border-outlineVariant', 'bi-check-circle'],
-  inactive: ['Inactive', 'tw-text-muted tw-border-outlineVariant', 'bi-pause-circle'],
+  not_submitted: ['Not submitted', PILL.gray, 'bi-pencil'],
+  draft: ['Draft', PILL.gray, 'bi-pencil'],
+  submitted: ['Submitted', PILL.blue, 'bi-send-check'],
+  under_review: ['Under review', PILL.blue, 'bi-eye'],
+  approved: ['Approved', PILL.green, 'bi-check-circle-fill'],
+  passed: ['Passed', PILL.green, 'bi-check-circle-fill'],
+  revision_required: ['Revision required', PILL.amber, 'bi-arrow-repeat'],
+  revision: ['Revision required', PILL.amber, 'bi-arrow-repeat'],
+  rejected: ['Rejected', PILL.red, 'bi-x-circle'],
+  failed: ['Not passed yet', PILL.red, 'bi-x-circle'],
+  locked: ['Locked', PILL.gray, 'bi-lock-fill'],
+  available: ['Available', PILL.green, 'bi-play-fill'],
+  completed: ['Completed', PILL.green, 'bi-check-circle-fill'],
+  current: ['Current', PILL.amber, 'bi-play-fill'],
+  in_progress: ['In progress', PILL.amber, 'bi-play-fill'],
+  verified: ['Verified', PILL.green, 'bi-patch-check-fill'],
+  published: ['Published', PILL.green, 'bi-globe'],
+  in_review: ['In review', PILL.blue, 'bi-eye'],
+  archived: ['Archived', PILL.gray, 'bi-archive'],
+  active: ['Active', PILL.green, 'bi-check-circle'],
+  inactive: ['Inactive', PILL.gray, 'bi-pause-circle'],
 };
 
 export function StatusChip({ status }) {
   const key = String(status || '').toLowerCase();
   const [label, tone, icon] = STATUS_LABELS[key]
-    || [key ? key.replace(/_/g, ' ') : 'Unknown', 'tw-text-muted tw-border-outlineVariant', 'bi-info-circle'];
+    || [key ? key.replace(/_/g, ' ') : 'Unknown', PILL.gray, 'bi-info-circle'];
   return <Chip icon={icon} tone={tone}>{label}</Chip>;
 }
 

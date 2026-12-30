@@ -1,9 +1,12 @@
 import { defineConfig } from '@playwright/test';
 import { existsSync } from 'node:fs';
 
-// E2E config (Increment 6). The backend must already be running and seeded
-// (see e2e/README.md); this config only serves the built frontend via
-// `vite preview` unless E2E_BASE_URL points at an already-running server.
+// E2E config. Self-contained since Increment 11: e2e/global-setup.js
+// starts/seeds a throwaway backend on :5000 when none is running and
+// ensures the student/admin accounts; e2e/global-teardown.js stops only a
+// backend setup started (see e2e/README.md). This config serves the built
+// frontend via `vite preview` unless E2E_BASE_URL points at an
+// already-running server.
 //
 // Chromium: `npx playwright install chromium` normally. In the Muse runtime
 // cell that download is policy-blocked; the maintained sandboxed Chromium at
@@ -16,6 +19,8 @@ const baseURL = process.env.E2E_BASE_URL || 'http://127.0.0.1:4173';
 
 export default defineConfig({
   testDir: './e2e',
+  globalSetup: './e2e/global-setup.js',
+  globalTeardown: './e2e/global-teardown.js',
   timeout: 60_000,
   expect: { timeout: 15_000 },
   fullyParallel: false,
