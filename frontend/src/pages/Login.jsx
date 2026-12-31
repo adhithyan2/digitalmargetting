@@ -13,11 +13,30 @@ function Login() {
   const [rememberMe, setRememberMe] = useState(false);
   const [demoAccounts, setDemoAccounts] = useState([]);
   const [demoLoading, setDemoLoading] = useState('');
+  const [demoChecking, setDemoChecking] = useState(true);
 
   useEffect(() => {
-    authAPI.demoConfig()
-      .then((res) => { if (res.data?.demoEnabled) setDemoAccounts(res.data.accounts || []); })
-      .catch(() => { /* demo buttons simply stay hidden */ });
+    // The free backend sleeps when idle, so the first demo-config call can
+    // fail or time out while it wakes. Retry with backoff (~2 min total)
+    // instead of hiding the demo buttons until a manual reload.
+    let cancelled = false;
+    let timer;
+    const delays = [3000, 5000, 8000, 12000, 20000, 30000, 30000];
+    const attempt = (i) => {
+      authAPI.demoConfig()
+        .then((res) => {
+          if (cancelled) return;
+          if (res.data?.demoEnabled) setDemoAccounts(res.data.accounts || []);
+          setDemoChecking(false);
+        })
+        .catch(() => {
+          if (cancelled) return;
+          if (i < delays.length) timer = setTimeout(() => attempt(i + 1), delays[i]);
+          else setDemoChecking(false);
+        });
+    };
+    attempt(0);
+    return () => { cancelled = true; clearTimeout(timer); };
   }, []);
 
   const handleDemoLogin = async (role) => {
@@ -122,6 +141,13 @@ function Login() {
                   ) : 'Sign In'}
                 </button>
               </form>
+
+              {demoChecking && demoAccounts.length === 0 && (
+                <div className="mt-4 p-3 text-center" style={{ background: '#EEF2FF', border: '1px solid #C7D2FE', borderRadius: 12 }}>
+                  <span className="spinner-border spinner-border-sm me-2" style={{ color: '#4F46E5' }}></span>
+                  <span style={{ fontSize: 13, color: '#3730A3' }}>Waking up the demo server… one-tap demo login will appear here, no reload needed.</span>
+                </div>
+              )}
 
               {demoAccounts.length > 0 && (
                 <div className="mt-4 p-3" style={{ background: '#EEF2FF', border: '1px solid #C7D2FE', borderRadius: 12 }}>
