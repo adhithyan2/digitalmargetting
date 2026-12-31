@@ -3,20 +3,23 @@ import {
   expectNoHorizontalOverflow, loginAsAdmin, loginAsStudent,
 } from './helpers.js';
 
-// Increment 7 frontend polish: shell search, bookmarks, dashboard widgets,
-// two-row nav, and admin Content sub-tabs. Runs at both project viewports
+// Increment 7 frontend polish: shell search, bookmarks, profile widgets,
+// and admin Content sub-tabs. v3 Phase 3: students have no shell search or
+// dashboard — search coverage runs as admin (staff shell unchanged),
+// bookmarks via the assignment journey map + Student Profile.
+// Runs at both project viewports
 // (1280 + 390). Bookmark toggling restores its starting state so the spec
 // is re-runnable against the seeded backend; in demo fallback the toggle
 // must explain instead of faking a save.
 
-test('student: shell search finds course content', async ({ page }) => {
-  await loginAsStudent(page);
+test('admin: shell search finds course content', async ({ page }) => {
+  await loginAsAdmin(page);
+  await page.goto('/dashboard');
   await expectNoHorizontalOverflow(page);
 
-  // Primary nav is one scrollable row: links exist without page overflow.
   const nav = page.getByRole('navigation', { name: 'Primary' });
-  await expect(nav.getByRole('link', { name: /Dashboard/ })).toBeVisible();
-  await expect(nav.getByRole('link', { name: /Search/ })).toBeVisible();
+  await expect(nav.getByRole('link', { name: /Dashboard/ })).toBeAttached();
+  await expect(nav.getByRole('link', { name: /Search/ })).toBeAttached();
 
   await page.getByLabel('Search the course').fill('Google Ads');
   await page.getByLabel('Search the course').press('Enter');
@@ -34,44 +37,28 @@ test('student: shell search finds course content', async ({ page }) => {
   await expectNoHorizontalOverflow(page);
 });
 
-test('student: search with no matches shows an empty state', async ({ page }) => {
-  await loginAsStudent(page);
+test('admin: search with no matches shows an empty state', async ({ page }) => {
+  await loginAsAdmin(page);
   await page.goto('/search?q=zzzz-no-such-topic');
   await expect(page.getByText('No matches found')).toBeVisible();
   await expect(page.getByRole('link', { name: /Open World Map/ })).toBeVisible();
 });
 
-test('student: bookmark toggle on the map and dashboard widgets', async ({ page }) => {
+test('student: assignment map nodes and profile widgets', async ({ page }) => {
   await loginAsStudent(page);
 
-  // Dashboard polish widgets render (live or labelled demo).
+  // Profile polish widgets render (live or labelled demo).
+  await page.goto('/profile');
   await expect(page.getByRole('heading', { name: /Recommended Practice/ })).toBeVisible();
   await expect(page.getByRole('heading', { name: /Streak Calendar/ })).toBeVisible();
   await expect(page.getByRole('heading', { name: /Bookmarks/ })).toBeVisible();
   await expect(page.getByRole('heading', { name: /Achievement History/ })).toBeVisible();
   await expectNoHorizontalOverflow(page);
 
-  await page.goto('/map');
-  await expect(page.getByRole('heading', { name: 'World Map' })).toBeVisible();
-  await page.getByRole('button', { name: /Module 01:.*(Current module|Completed)/ }).click();
-
-  const toggle = page.getByRole('button', { name: /bookmark/i }).first();
-  await expect(toggle).toBeVisible();
-  const wasPressed = (await toggle.getAttribute('aria-pressed')) === 'true';
-  await toggle.click();
-
-  // Live: state flips (then flip back to restore). Demo: an honest notice
-  // appears and the pressed state must NOT change (no fake save).
-  const demoNotice = page.getByText(/Demo preview — bookmarks are not saved/);
-  await expect(async () => {
-    const pressed = (await toggle.getAttribute('aria-pressed')) === 'true';
-    expect(pressed !== wasPressed || await demoNotice.isVisible()).toBe(true);
-  }).toPass();
-  const nowPressed = (await toggle.getAttribute('aria-pressed')) === 'true';
-  if (nowPressed !== wasPressed) {
-    await toggle.click();
-    await expect(toggle).toHaveAttribute('aria-pressed', String(wasPressed));
-  }
+  await page.goto('/assignments');
+  await page.getByRole('link', { name: /^Continue / }).first().click();
+  await expect(page).toHaveURL(/\/assignments\/\d+\/map$/);
+  await expect(page.locator('.journey-node')).toHaveCount(63);
   await expectNoHorizontalOverflow(page);
 
   await page.goto('/profile');

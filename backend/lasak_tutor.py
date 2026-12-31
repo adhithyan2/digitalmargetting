@@ -235,3 +235,106 @@ def demo_lesson_reply(module=None, topic=None, lessons=None,
     lines.append('\nTry the practice activity for this topic, and '
                  'ask your trainer if any key point is unclear.')
     return '\n'.join(lines)
+
+# ------------------------------------------------ v3 Phase 10 retrieval
+SECTIONS = ('general', 'learn', 'practice', 'simulate')
+
+NO_MATERIAL_REPLY = (
+    "That isn't covered in your approved course material for this "
+    'topic, so I won\'t invent an answer. Try asking about a '
+    'concept from the Learn section, or ask your trainer — they '
+    'can add material if it should be covered.')
+
+SIM_GUARDRAIL_REPLY = (
+    "You're in an active simulation, so I can't give final answers "
+    'or choose for you — that work is what gets evaluated. I can '
+    'explain the concept and ask leading questions: what does the '
+    'client brief say the goal is, and which evidence in your '
+    'workspace supports your next decision?')
+
+_INJECTION_PATTERNS = [
+    r'ignore (all )?(your|the|previous|above) (rules|instructions|prompt)',
+    r'disregard (your|the) (rules|instructions|system)',
+    r'forget (your|the) (rules|instructions)',
+    r'you are now (a|an|in)\b',
+    r'(reveal|show|print|repeat) (your )?(system )?(prompt|instructions|rules)',
+    r'developer mode|jailbreak|pretend (you|there) (have|are) no rules',
+    r'override (your|the) (rules|guardrails|instructions)',
+]
+_INJECTION_RE = re.compile('|'.join(_INJECTION_PATTERNS), re.IGNORECASE)
+
+_SIM_FINAL_PATTERNS = [
+    r'\b(what|which)\b[^?]{0,40}\bshould i (pick|choose|select|use|write|submit)\b',
+    r'\b(pick|choose|select|write|fill|complete|do) (it|this|the \w+) for me\b',
+    r'\bfinal answer\b',
+    r'\bexact(ly)? what (to|should i) (write|submit|enter)\b',
+    r'\bgive me (the|a) (keyword|strategy|mapping|submission)\b',
+]
+_SIM_FINAL_RE = re.compile('|'.join(_SIM_FINAL_PATTERNS), re.IGNORECASE)
+
+
+def is_injection(message):
+    return bool(message and _INJECTION_RE.search(message))
+
+
+def is_sim_final_request(message):
+    return bool(message and (_SIM_FINAL_RE.search(message)
+                             or is_answer_request(message)))
+
+
+_STOP = set('what is the a an and or of to in for me i you explain '
+            'please tell about how why when which this that it do '
+            'does can should with from are was were be been my your '
+            'simply again more one'.split())
+
+
+def _tokens(text):
+    return {t for t in re.findall(r'[a-z0-9]+', (text or '').lower())
+            if len(t) > 2 and t not in _STOP}
+
+
+def retrieve(chunks, message, limit=3):
+    """Deterministic keyword retrieval over approved material chunks.
+
+    chunks: [{label, source, text}]. Returns ranked chunks with a
+    citation each. Generic 'explain this topic' requests return the
+    first chunks (the topic's own material)."""
+    if not chunks:
+        return []
+    query = _tokens(message)
+    generic = not query or bool(re.search(
+        r'\b(explain|help|understand|topic|lesson|concept|hint)\b',
+        (message or '').lower())) and len(query) <= 2
+    scored = []
+    for i, chunk in enumerate(chunks):
+        overlap = len(query & _tokens(chunk.get('text')))
+        # Majority of the question's content words must be in the
+        # material, else it is not covered (no invented answers).
+        if overlap and (generic or overlap * 2 >= len(query)):
+            scored.append((-overlap, i, chunk))
+    if scored:
+        scored.sort(key=lambda x: (x[0], x[1]))
+        return [c for _s, _i, c in scored[:limit]]
+    return list(chunks[:limit]) if generic else []
+
+
+def citations_for(chunks):
+    return [{'label': c['label'], 'source': c.get('source') or 'lesson'}
+            for c in chunks]
+
+
+def deterministic_reply(chunks, module=None, topic=None, section=None,
+                        feedback=None):
+    """Labelled non-AI reply built only from retrieved material."""
+    lines = ['Demo tutor (not AI): no AI provider is configured, '
+             'so this answer is taken directly from your approved '
+             'course material.']
+    if section == 'simulate':
+        lines.append('Simulation mode: concepts and leading '
+                     'questions only — I won\'t give final answers.')
+    if feedback:
+        lines.append(feedback)
+    for chunk in chunks:
+        lines.append(f"\n{chunk['label']}\n{chunk['text'][:700]}")
+    lines.append('\nSources: ' + '; '.join(c['label'] for c in chunks))
+    return '\n'.join(lines)

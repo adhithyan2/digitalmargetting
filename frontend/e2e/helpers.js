@@ -18,7 +18,7 @@ export async function loginAsStudent(page) {
   await page.getByPlaceholder('Enter your email').fill(STUDENT.email);
   await page.getByPlaceholder('Enter your password').fill(STUDENT.password);
   await page.getByRole('button', { name: 'Sign In' }).click();
-  await expect(page).toHaveURL(/\/dashboard/);
+  await expect(page).toHaveURL(/\/assignments/);
 }
 
 export async function loginAsAdmin(page) {

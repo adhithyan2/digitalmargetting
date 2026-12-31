@@ -1,13 +1,12 @@
 import { test, expect } from './fixtures.js';
 import { expectNoHorizontalOverflow, loginAsStudent } from './helpers.js';
 
-test('tools hub lists 31 tools and website builder workspace saves', async ({ page }) => {
+test('tools hub retired for students; website builder workspace saves', async ({ page }) => {
   await loginAsStudent(page);
+  // v3 Phase 3: /tools redirects students to Assignments (tools live
+  // inside topics); direct tool workspaces remain reachable.
   await page.goto('/tools');
-  await expect(page.getByRole('heading', { name: 'Tools Hub' })).toBeVisible();
-  await expect(page.getByText(/31 simulated marketing tool/)).toBeVisible();
-  await expect(page.getByRole('heading', { name: /Phase 1/ })).toBeVisible();
-  await expect(page.getByRole('heading', { name: /Phase 4/ })).toBeVisible();
+  await expect(page).toHaveURL(/\/assignments$/);
   await expectNoHorizontalOverflow(page);
 
   await page.goto('/tools/website-builder');

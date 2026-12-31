@@ -46,7 +46,7 @@ function Sidebar() {
     }}>
       <div style={{ padding: collapsed ? '16px 12px' : '20px 20px', borderBottom: '1px solid rgba(255,255,255,0.06)', display: 'flex', alignItems: 'center', justifyContent: collapsed ? 'center' : 'space-between' }}>
         <Link to="/dashboard" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 10 }}>
-          <img src="/assets/padimate-logo.png" alt="LASAK EDU logo" style={{ width: collapsed ? 32 : 40, height: 'auto', borderRadius: 10, flexShrink: 0, objectFit: 'contain' }} />
+          <img src="/assets/lasak-logo.svg" alt="LASAK EDU logo" style={{ width: collapsed ? 32 : 40, height: 'auto', borderRadius: 10, flexShrink: 0, objectFit: 'contain' }} />
           {!collapsed && <span className="fw-bold text-white" style={{ fontSize: 15, whiteSpace: 'nowrap' }}>LASAK EDU</span>}
         </Link>
         {!collapsed && (

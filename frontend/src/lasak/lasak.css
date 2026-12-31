@@ -99,3 +99,25 @@ html { scrollbar-width: thin; scrollbar-color: #CBD5E1 transparent; }
   .lasak-map-path > li::after { left: auto; right: -25px; }
   .lasak-map-path > li:nth-child(even)::after { right: auto; left: -25px; }
 }
+
+/* v3 Phase 4 journey map: connected winding trail. Mobile is a
+   vertical path down the left; desktop nodes alternate sides of a
+   centre trail. The trail is decorative (aria-hidden via pseudo
+   elements); nodes carry all meaning in text. */
+.journey-path { position: relative; display: grid; gap: 1.25rem; margin-top: 2rem; padding-left: 2.75rem; }
+.journey-path::before { content: ""; position: absolute; top: 0; bottom: 0; left: 1.1rem; border-left: 4px dashed #C7D2FE; }
+.journey-node { position: relative; }
+.journey-node::before { content: ""; position: absolute; left: -2.35rem; top: 2rem; width: 1rem; height: 1rem; border-radius: 999px; background: #fff; border: 4px solid #4F46E5; z-index: 1; }
+.journey-node[data-state="completed"]::before { border-color: #16A34A; background: #16A34A; }
+.journey-node[data-state="locked"]::before { border-color: #94A3B8; }
+.journey-node[data-current="true"]::before { border-color: #F59E0B; background: #F59E0B; box-shadow: 0 0 0 6px rgba(245,158,11,.25); }
+@media (min-width: 768px) {
+  .journey-path { padding-left: 0; }
+  .journey-path::before { left: 50%; margin-left: -2px; }
+  .journey-node { width: 46%; }
+  .journey-node--left { justify-self: start; }
+  .journey-node--right { justify-self: end; }
+  .journey-node::before { left: auto; }
+  .journey-node--left::before { right: -8.7%; }
+  .journey-node--right::before { left: -8.7%; }
+}

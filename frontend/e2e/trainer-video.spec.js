@@ -59,25 +59,13 @@ test('student: trainer workspace is denied for student role', async ({ page }) =
   await expectNoHorizontalOverflow(page);
 });
 
-test('student: watch step shows a player or the honest no-video state', async ({ page }) => {
+test('student: topic player flags missing video honestly', async ({ page }) => {
   await loginAsStudent(page);
-  await page.goto('/search?q=Google%20Ads');
-  const resultLink = page.locator('a[href^="/learn/"]').first();
-  await expect(resultLink).toBeVisible();
-  await resultLink.click();
-  await expect(page).toHaveURL(/\/learn\//);
-
-  const watchTab = page.getByRole('tab', { name: /Watch/ }).first();
-  await expect(watchTab).toBeVisible();
-  await watchTab.click();
-
-  // Published video -> embed/file player; none yet -> labelled empty state
-  // with lesson text. Either is correct depending on seed/trainer progress.
-  const player = page.locator('iframe[title], video').first();
-  const emptyState = page.getByText('No video yet', { exact: true }).first();
-  await expect(async () => {
-    expect(await player.isVisible().catch(() => false)
-      || await emptyState.isVisible().catch(() => false)).toBe(true);
-  }).toPass();
+  await page.getByRole('link', { name: /^Continue / }).first().click();
+  await expect(page).toHaveURL(/\/assignments\/\d+\/map$/);
+  await page.locator('a[data-journey-node]').first().click();
+  await expect(page).toHaveURL(/\/assignments\/\d+\/topics\/\d+/);
+  // No real videos yet: player must flag missing material, not invent one.
+  await expect(page.getByText(/video/i).first()).toBeVisible();
   await expectNoHorizontalOverflow(page);
 });

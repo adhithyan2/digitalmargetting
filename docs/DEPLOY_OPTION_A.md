@@ -195,6 +195,9 @@ the Render/Vercel dashboard or a secret manager.
 | `HOST`, `FLASK_DEBUG` | Local dev server only. Debug must never run in prod. |
 | `LOCAL_EXECUTOR` | Local subprocess code runner; ignored in production, never set there. |
 | `LASAK_DEMO_STUDENT_EMAIL` | `seed_lasak.py --demo` simulated progress, dev only. |
+| `LASAK_DEMO_ACCOUNTS` | Demo one-tap login + demo-student all-unlocked; demo deploy only, must disable before real pilot. |
+| `LASAK_SIM_MAX_ATTEMPTS` | Max simulation attempts per topic before staff intervention (default 10). |
+| `LASAK_SIM_COOLDOWN_MINUTES` | Cooldown minutes between failed simulation attempts (default 0). |
 | `LASAK_DEMO_SEED`, `LASAK_DEMO_PASSWORD` | Demo cohort seed; script refuses production envs. |
 | `ADMIN_USERNAME` | Optional admin bootstrap username (defaults to email local-part). |
 | `BASE_URL`, `SMOKE_EMAIL`, `SMOKE_PASSWORD`, `SMOKE_CONFIRM_NON_PRODUCTION` | Staging smoke script only; confirmation flag is for staging/preview, never production. |

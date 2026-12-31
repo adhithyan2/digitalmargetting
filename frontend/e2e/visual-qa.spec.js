@@ -18,20 +18,21 @@ async function shoot(page, name, testInfo, { fullPage = true } = {}) {
 
 test('visual QA: student pages', async ({ page }, testInfo) => {
   await loginAsStudent(page);
-  await expect(page.getByRole('heading', { level: 1 })).toContainText(/Welcome back/);
-  await shoot(page, 'dashboard', testInfo);
+  await expect(page.getByRole('heading', { name: 'Assignments', exact: true }))
+    .toBeVisible();
+  await shoot(page, 'assignments', testInfo);
 
-  await page.goto('/map');
-  await expect(page.getByRole('heading', { name: 'World Map' })).toBeVisible();
-  await shoot(page, 'map', testInfo);
+  await page.getByRole('link', { name: /^Continue / }).first().click();
+  await expect(page).toHaveURL(/\/assignments\/\d+\/map$/);
+  await shoot(page, 'assignment-map', testInfo);
 
   await page.goto('/profile');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await shoot(page, 'profile', testInfo);
 
-  await page.goto('/simulations');
-  await expect(page.getByRole('heading', { name: 'Simulations & Topic Labs' })).toBeVisible();
-  await shoot(page, 'simulations', testInfo);
+  await page.goto('/balance');
+  await expect(page.getByRole('heading', { name: 'Rewards Balance' })).toBeVisible();
+  await shoot(page, 'rewards-balance', testInfo);
 });
 
 test('visual QA: admin content + staff', async ({ page }, testInfo) => {

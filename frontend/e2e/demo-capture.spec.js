@@ -12,10 +12,8 @@ test('capture demo screenshots 21-26', async ({ page }) => {
 
   await loginAsStudent(page);
 
-  await page.goto('/tools');
-  await expect(page.getByRole('heading', { name: 'Tools Hub' })).toBeVisible();
-  await expectNoHorizontalOverflow(page);
-  await page.screenshot({ path: `${DEMO_DIR}/21-tools-hub.png`, fullPage: false });
+  // v3 Phase 3: /tools hub is staff/admin-only; student tool workspaces
+  // remain directly reachable. Hub shot is captured as admin below.
 
   await page.goto('/tools/website-builder');
   await expect(page.getByRole('heading', { name: /Website Builder/ })).toBeVisible();
@@ -35,27 +33,35 @@ test('capture demo screenshots 21-26', async ({ page }) => {
   await page.waitForTimeout(600);
   await page.screenshot({ path: `${DEMO_DIR}/24-whatsapp-simulator.png` });
 
-  // Dark theme dashboard (student).
-  await page.goto('/dashboard');
-  await page.getByRole('button', { name: 'Toggle dark theme' }).click();
+  // Dark theme Assignments (student; theme lives in the profile menu).
+  await page.goto('/assignments');
+  await page.getByRole('button', { name: /Profile menu/ }).click();
+  await page.getByRole('menuitem', { name: 'Toggle dark theme' }).click();
+  await page.keyboard.press('Escape');
   await page.waitForTimeout(500);
-  await page.screenshot({ path: `${DEMO_DIR}/26-dark-dashboard.png` });
-  await page.getByRole('button', { name: 'Toggle dark theme' }).click();
+  await page.screenshot({ path: `${DEMO_DIR}/26-dark-assignments.png` });
+  await page.getByRole('button', { name: /Profile menu/ }).click();
+  await page.getByRole('menuitem', { name: 'Toggle dark theme' }).click();
+  await page.keyboard.press('Escape');
 
-  // Staff assistant needs staff/admin.
+  // Tools Hub + staff assistant need staff/admin.
   await page.evaluate(() => localStorage.clear());
   await loginAsAdmin(page);
+  await page.goto('/tools');
+  await expect(page.getByRole('heading', { name: 'Tools Hub' })).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+  await page.screenshot({ path: `${DEMO_DIR}/21-tools-hub.png`, fullPage: false });
   await page.goto('/staff-assistant');
   await page.waitForTimeout(1200);
   await page.screenshot({ path: `${DEMO_DIR}/25-staff-assistant.png` });
 });
 
-test('capture world map upgrade 27-28', async ({ page }) => {
+test('capture assignment map 27-28', async ({ page }) => {
   test.skip(!process.env.DEMO_CAPTURE, 'set DEMO_CAPTURE=1 to capture');
   test.setTimeout(120000);
   await loginAsStudent(page);
-  await page.goto('/map');
-  await expect(page.getByRole('heading', { name: 'World Map' })).toBeVisible();
+  await page.getByRole('link', { name: /^Continue / }).first().click();
+  await expect(page).toHaveURL(/\/assignments\/\d+\/map$/);
   await expectNoHorizontalOverflow(page);
   await page.waitForTimeout(800);
   const suffix = page.viewportSize().width < 640 ? '28-world-map-mobile.png' : '27-world-map-upgrade.png';

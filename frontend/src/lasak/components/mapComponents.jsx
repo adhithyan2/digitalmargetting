@@ -94,7 +94,7 @@ export function TopicPanel({ module: m, onClose }) {
         )}
       </div>
       <div className="tw-flex tw-flex-wrap tw-gap-2 tw-mt-3">
-        <Chip icon="bi-clock"><span className="tw-tabular-nums">~{totalMinutes}</span> min</Chip>
+        {totalMinutes > 0 && <Chip icon="bi-clock"><span className="tw-tabular-nums">~{totalMinutes}</span> min</Chip>}
         <Chip icon="bi-stars"><span className="tw-tabular-nums">{m.xpReward}</span> XP</Chip>
         <Chip icon="bi-list-check"><span className="tw-tabular-nums">{topics.length}</span> topics</Chip>
         {m.state === 'boss' && <Chip icon="bi-trophy-fill" tone="tw-text-[#B45309] tw-border-[#FDE68A] tw-bg-[#FFFBEB]">Boss challenge</Chip>}
@@ -106,7 +106,7 @@ export function TopicPanel({ module: m, onClose }) {
             <div className="tw-flex tw-flex-wrap tw-items-start tw-gap-2">
               <p className="tw-font-semibold tw-text-sm tw-flex-1 tw-min-w-[160px]">
                 <span className="tw-font-bold tw-text-primary tw-mr-2">{i + 1}.</span>{t.title}
-                <span className="tw-text-xs tw-font-semibold tw-text-muted tw-ml-2 tw-tabular-nums">{t.estMinutes} min · {t.xpReward} XP</span>
+                <span className="tw-text-xs tw-font-semibold tw-text-muted tw-ml-2 tw-tabular-nums">{t.estMinutes ? `${t.estMinutes} min · ` : ''}{t.xpReward} XP</span>
               </p>
               <BookmarkToggle topicId={t.id} topicTitle={t.title}
                 bookmarksState={bookmarksState} compact />

@@ -3,8 +3,10 @@ import { expectNoHorizontalOverflow, loginAsStudent } from './helpers.js';
 
 test('student sets practice brand, opens M01 lab, submits, sees score/XP/retry', async ({ page }) => {
   await loginAsStudent(page);
-  await page.goto('/simulations');
-  await expect(page.getByRole('heading', { name: /Simulations & Topic Labs/ })).toBeVisible();
+  // v3 Phase 3: /simulations redirects students to Assignments; the lab
+  // (with its practice-brand card) is reached directly / inside topics.
+  await page.goto('/labs/m01-ecosystem-channel-builder');
+  await expect(page.getByRole('heading', { name: 'Digital Ecosystem & Media Builder' })).toBeVisible();
   await expectNoHorizontalOverflow(page);
 
   // Open practice brand form if not already open.
@@ -20,12 +22,10 @@ test('student sets practice brand, opens M01 lab, submits, sees score/XP/retry',
   await brandCard.locator('#pb-city').fill('Coimbatore');
   await brandCard.locator('#pb-audience').fill('college students and founders');
   await brandCard.getByRole('button', { name: /Save practice brand/i }).click();
-  await expect(brandCard.getByText(/Practice brand saved/i)).toBeVisible();
+  await expect(brandCard.getByText(/Saved/)).toBeVisible();
+  await expect(brandCard.getByText(/Kovai Brew Lab/)).toBeVisible();
 
-  // Open Module 01 lab directly via card link on /simulations.
-  const labLink = page.locator('a[href="/labs/m01-ecosystem-channel-builder"]');
-  await expect(labLink).toBeVisible();
-  await labLink.click();
+  await page.reload();
   await expect(page).toHaveURL(/\/labs\/m01-ecosystem-channel-builder/);
   await expect(page.getByRole('heading', { name: 'Digital Ecosystem & Media Builder' })).toBeVisible();
 
@@ -54,14 +54,17 @@ test('student sets practice brand, opens M01 lab, submits, sees score/XP/retry',
   await expectNoHorizontalOverflow(page);
 });
 
-test('workspace panels, dashboard recent results and next action', async ({ page }) => {
+test('workspace panels and assignments journey entry', async ({ page }) => {
   await loginAsStudent(page);
   await page.goto('/labs/m01-ecosystem-channel-builder');
   await expect(page.getByLabel('Client brief')).toContainText('Objective:');
   await expect(page.getByLabel('Reference material')).toContainText('Key takeaways');
   await expect(page.getByLabel('Ordered tasks')).toContainText(/Done|Pending/);
+  // v3 Phase 3: dashboard retired for students; Assignments is the entry.
   await page.goto('/dashboard');
-  await expect(page.getByLabel('Your next action')).toBeVisible();
-  await expect(page.getByLabel('Recent simulation results')).toBeVisible();
+  await expect(page).toHaveURL(/\/assignments$/);
+  await expect(page.getByRole('heading', { name: 'Assignments', exact: true }))
+    .toBeVisible();
+  await expect(page.getByText(/Current topic:/).first()).toBeVisible();
   await expectNoHorizontalOverflow(page);
 });

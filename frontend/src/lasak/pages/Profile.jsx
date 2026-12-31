@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import AppShell from '../components/AppShell';
 import { BadgeChip, Chip, EmptyState, ErrorState, GlassCard, LoadingSkeleton, DataSourceBadge, ProgressBar, SkillFormulaNote, SkillScore, StatCard } from '../components/primitives';
 import { useLasakData } from '../hooks/useLasakData';
-import { getLeaderboard, getProfile } from '../services/lasakApi';
+import { getLeaderboard, getProfile, getProfileV3, saveProfileV3, uploadProfilePhoto } from '../services/lasakApi';
+import ProfileSections from '../components/ProfileSections';
 import { LeaderboardOptInToggle } from './Community';
 import {
   AchievementHistory, BookmarksCard, StreakCalendar, WeakSkillRecommendations,
@@ -11,6 +12,10 @@ import {
 export default function Profile() {
   const { status, data, error, retry } = useLasakData(getProfile);
   const [leaderboard, setLeaderboard] = useState(null);
+  const [profileV3, setProfileV3] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [saveMsg, setSaveMsg] = useState('');
+  useEffect(() => { getProfileV3().then(setProfileV3).catch(() => {}); }, []);
   useEffect(() => {
     let cancelled = false;
     getLeaderboard()
@@ -123,6 +128,12 @@ export default function Profile() {
             )}
         </GlassCard>
       </div>
+      {saveMsg && <p role="status" className="tw-text-sm tw-mb-3">{saveMsg}</p>}
+      {profileV3 && (
+        <ProfileSections profile={profileV3} saving={saving}
+          onSaveProfile={async (fields) => { setSaving(true); try { setProfileV3(await saveProfileV3(fields)); setSaveMsg('Profile saved.'); } catch (e) { setSaveMsg(e.message); } finally { setSaving(false); } }}
+          onUploadPhoto={async (file) => { setSaving(true); try { await uploadProfilePhoto(file); setProfileV3(await getProfileV3()); setSaveMsg('Photo updated.'); } catch (e) { setSaveMsg(e.message); } finally { setSaving(false); } }} />
+      )}
     </AppShell>
   );
 }

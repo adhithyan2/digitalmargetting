@@ -109,7 +109,7 @@ function StudentDashboard() {
       <div className="container py-4">
         <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
           <div className="d-flex align-items-center gap-3">
-            <img src="/assets/padimate-logo.png" alt="LASAK EDU logo" style={{ width: 52, height: 'auto', borderRadius: 14, objectFit: 'contain', boxShadow: '0 8px 24px rgba(79,70,229,0.3)' }} />
+            <img src="/assets/lasak-logo.svg" alt="LASAK EDU logo" style={{ width: 52, height: 'auto', borderRadius: 14, objectFit: 'contain', boxShadow: '0 8px 24px rgba(79,70,229,0.3)' }} />
             <div>
               <h4 className="fw-bold mb-0" style={{ fontSize: 22 }}>Welcome, {user?.name}</h4>
               <p className="mb-0" style={{ color: '#6b7280', fontSize: 14 }}>Track your learning journey</p>

@@ -156,6 +156,12 @@ def seed_lasak(demo_student_email=None):
     result['admin_bootstrap'] = ensure_first_admin()
     from lasak_demo import ensure_demo_accounts
     result['demo_accounts'] = ensure_demo_accounts()
+    # v3 Phase 2: default journey assignment per existing student
+    # (idempotent, additive; local import avoids a cycle).
+    from lasak_journey_service import (
+        ensure_default_assignments_for_existing_students)
+    result['journey_assignments_created'] = (
+        ensure_default_assignments_for_existing_students())
     if demo_student_email:
         result['demo'] = _seed_demo_progress(demo_student_email, course)
     return result
@@ -191,13 +197,40 @@ def ordered_modules(course):
 
 
 def ensure_enrolment(student, course):
+    """Idempotent enrolment, safe under parallel first-load calls.
+
+    The Phase 3 enrolment race: journey + legacy + header summary
+    calls can all see 'no enrolment' and insert together, so the
+    loser hit the unique constraint and 500'd. INSERT ... ON
+    CONFLICT DO NOTHING (SQLite/PostgreSQL) makes creation atomic;
+    other dialects fall back to a savepoint + re-query.
+    """
     enrol = LasakEnrolment.query.filter_by(student_id=student.id,
                                            course_id=course.id).first()
-    if not enrol:
-        enrol = LasakEnrolment(student_id=student.id, course_id=course.id)
-        db.session.add(enrol)
+    if enrol:
+        return enrol
+    dialect = db.session.bind.dialect.name if db.session.bind else ''
+    if dialect in ('sqlite', 'postgresql'):
+        from sqlalchemy.dialects import postgresql, sqlite
+        insert = (postgresql.insert if dialect == 'postgresql'
+                  else sqlite.insert)
+        stmt = insert(LasakEnrolment.__table__).values(
+            student_id=student.id, course_id=course.id,
+            status='active').on_conflict_do_nothing(
+                index_elements=['student_id', 'course_id'])
+        db.session.execute(stmt)
         db.session.flush()
-    return enrol
+    else:
+        from sqlalchemy.exc import IntegrityError
+        try:
+            with db.session.begin_nested():
+                db.session.add(LasakEnrolment(student_id=student.id,
+                                              course_id=course.id))
+                db.session.flush()
+        except IntegrityError:
+            pass  # concurrent request created it; re-query below
+    return LasakEnrolment.query.filter_by(
+        student_id=student.id, course_id=course.id).one()
 
 
 def _progress_maps(student):

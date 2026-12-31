@@ -6,7 +6,7 @@ import {
 // Critical student/admin flow against a seeded local backend (e2e/README.md).
 // Registration uses a unique email per run so the spec is re-runnable.
 
-test('register a new student, then log in to the dashboard', async ({ page, request }) => {
+test('register a new student, then log in to Assignments', async ({ page, request }) => {
   const colleges = await (await request.get(`${API_BASE}/college/public-colleges`)).json();
   // Global setup guarantees a seeded college; missing seed is a failure,
   // not a skip (unless setup was explicitly skipped by the caller).
@@ -41,42 +41,36 @@ test('register a new student, then log in to the dashboard', async ({ page, requ
   await page.getByPlaceholder('Enter your email').fill(email);
   await page.getByPlaceholder('Enter your password').fill(STUDENT.password);
   await page.getByRole('button', { name: 'Sign In' }).click();
-  await expect(page).toHaveURL(/\/dashboard/);
-  await expect(page.getByRole('heading', { level: 1 })).toContainText(/Welcome back/);
+  await expect(page).toHaveURL(/\/assignments/);
+  await expect(page.getByRole('heading', { name: 'Assignments', exact: true }))
+    .toBeVisible();
 });
 
-test('student: dashboard, map, topic, practice, simulations, assignments', async ({ page }) => {
+test('student: assignments journey, map, topic, practice, profile', async ({ page }) => {
   await loginAsStudent(page);
-  await expect(page.getByRole('heading', { level: 1 })).toContainText(/Welcome back/);
+  await expect(page.getByRole('heading', { name: 'Assignments', exact: true }))
+    .toBeVisible();
   await expectNoHorizontalOverflow(page);
 
-  await page.goto('/map');
-  await expect(page.getByRole('heading', { name: 'World Map' })).toBeVisible();
+  // Journey card Continue opens the assignment map (v3 Phase 3).
+  await page.getByRole('link', { name: /^Continue / }).first().click();
+  await expect(page).toHaveURL(/\/assignments\/\d+\/map$/);
   await expectNoHorizontalOverflow(page);
 
-  // Select the current module, then its preview link leads to the topic shell.
-  await page.getByRole('button', { name: /Module 01:.*Current module/ }).click();
-  const moduleLink = page.locator('a[href^="/learn/"]').first();
-  await expect(moduleLink).toBeVisible();
-  await moduleLink.click();
-  await expect(page).toHaveURL(/\/learn\//);
+  // Phase 4/5: first available level node opens the topic player stepper.
+  const nodeLink = page.locator('a[data-journey-node]').first();
+  await expect(nodeLink).toBeVisible();
+  await nodeLink.click();
+  await expect(page).toHaveURL(/\/assignments\/\d+\/topics\/\d+/);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.getByRole('button', { name: /A\. Learn/ })).toBeVisible();
 
-  // Practice activity if the topic exposes one; otherwise the topic shell
-  // itself is the assertion (locked/first topics may have none yet).
-  const practiceLink = page.locator('a[href^="/practice/"]').first();
-  if (await practiceLink.count()) {
-    await practiceLink.click();
-    await expect(page).toHaveURL(/\/practice\//);
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  }
-
+  // Retired student hub redirects back to the journey entry.
   await page.goto('/simulations');
-  await expect(page.getByRole('heading', { name: 'Simulations & Topic Labs' })).toBeVisible();
+  await expect(page).toHaveURL(/\/assignments$/);
+  await expect(page.getByRole('heading', { name: 'Assignments', exact: true }))
+    .toBeVisible();
   await expectNoHorizontalOverflow(page);
-
-  await page.goto('/assignments');
-  await expect(page.getByRole('heading', { name: 'Assignments' })).toBeVisible();
 
   await page.goto('/profile');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();

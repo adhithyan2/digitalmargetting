@@ -3,42 +3,142 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import AppShell from '../components/AppShell';
 import {
   Button, Chip, DataSourceBadge, EmptyState, ErrorState, Field, GlassCard,
-  LoadingSkeleton, Notice, StatusChip, TextArea, TextInput,
+  LoadingSkeleton, Notice, ProgressBar, StatusChip, TextArea, TextInput,
 } from '../components/primitives';
 import { useLasakData } from '../hooks/useLasakData';
 import {
   SUBMISSION_FILE_EXTENSIONS, SUBMISSION_MAX_BYTES,
-  getAssignment, getAssignments, submitAssignment,
+  getAssignment, getAssignments, getJourneyAssignments, getStoredRole,
+  isStudentRole, submitAssignment,
 } from '../services/lasakApi';
 
-// Assignments list + detail. Demo list is labelled simulated; submitting in
-// demo mode calls the real API and surfaces its error — never a fake success.
-export function AssignmentsList() {
-  const { status, data, error, retry } = useLasakData(getAssignments);
-  if (status === 'loading') return <AppShell><LoadingSkeleton rows={4} label="Loading assignments" /></AppShell>;
-  if (status === 'error') return <AppShell><ErrorState message={error?.message} onRetry={retry} /></AppShell>;
+// Assignments (v3 Phase 3) is the student journey entry: journey assignment
+// cards from GET /api/lasak/journey/assignments, each opening its map at
+// /assignments/:id/map. Legacy per-module coursework tasks stay below the
+// journey cards for students, and remain the whole page for staff/admin
+// (whose review queue lives on /staff and is untouched).
 
+const STATE_LABELS = {
+  locked: 'Locked', available: 'Ready to start', learning: 'Learning',
+  learn_done: 'Learn done', practice_done: 'Practice done',
+  simulating: 'Simulating', submitted: 'Submitted',
+  pending_review: 'Pending review', failed: 'Retry needed',
+  completed: 'Completed',
+};
+
+function formatDueDate(dueDate) {
+  if (!dueDate) return null;
+  const date = new Date(dueDate);
+  if (Number.isNaN(date.getTime())) return null;
+  return date.toLocaleDateString(undefined, {
+    day: 'numeric', month: 'short', year: 'numeric',
+  });
+}
+
+function JourneyCard({ assignment }) {
+  const { progress, currentTopic } = assignment;
+  const dueLabel = formatDueDate(assignment.dueDate);
+  const complete = progress.totalTopics > 0
+    && progress.completedTopics >= progress.totalTopics;
   return (
-    <AppShell>
-      <div className="tw-flex tw-flex-wrap tw-items-start tw-gap-3 tw-mb-6">
-        <div className="tw-flex-1 tw-min-w-[220px]">
-          <h1 className="tw-font-display tw-text-3xl sm:tw-text-4xl tw-font-bold">Assignments</h1>
-          <p className="tw-text-muted tw-mt-1">Coursework to submit for staff review and feedback.</p>
-        </div>
-        <DataSourceBadge simulated={data.simulated} fallbackReason={data.fallbackReason} />
+    <GlassCard aria-label={assignment.title} className="tw-grid tw-gap-3 tw-content-start">
+      <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
+        <h2 className="tw-font-display tw-text-lg tw-font-bold tw-flex-1 tw-min-w-[180px]">{assignment.title}</h2>
+        {assignment.isEffective && (
+          <Chip icon="bi-flag-fill">Current assignment</Chip>
+        )}
+        <StatusChip status={complete ? 'completed' : assignment.status} />
       </div>
-      {data.assignments.length === 0 ? (
+      <ProgressBar
+        percent={progress.percent}
+        label={`${progress.completedTopics} of ${progress.totalTopics} topics completed`}
+        ariaLabel={`Progress in ${assignment.title}: ${progress.completedTopics} of ${progress.totalTopics} topics completed`}
+      />
+      <div className="tw-flex tw-flex-wrap tw-gap-2">
+        {currentTopic ? (
+          <Chip icon="bi-play-circle">
+            Current topic: {currentTopic.title}
+            {STATE_LABELS[currentTopic.state]
+              ? ` · ${STATE_LABELS[currentTopic.state]}` : ''}
+          </Chip>
+        ) : (
+          <Chip icon="bi-check-circle-fill" tone="tw-text-[#15803D] tw-border-[#BBF7D0] tw-bg-[#DCFCE7]">
+            All topics completed
+          </Chip>
+        )}
+        <Chip icon="bi-calendar-event">
+          {dueLabel ? `Due ${dueLabel}` : 'No due date'}
+        </Chip>
+      </div>
+      <div>
+        <Button to={`/assignments/${assignment.id}/map`}
+          aria-label={`${complete ? 'View map for' : 'Continue'} ${assignment.title}`}>
+          {complete ? 'View map' : 'Continue'}
+          <i className="bi bi-arrow-right" aria-hidden="true" />
+        </Button>
+      </div>
+    </GlassCard>
+  );
+}
+
+function JourneySection({ journey }) {
+  const { status, data, error, retry } = journey;
+  if (status === 'loading') {
+    return <LoadingSkeleton rows={2} label="Loading your assignments" />;
+  }
+  if (status === 'error') {
+    return (
+      <ErrorState title="Could not load your assignments"
+        message={error?.message} onRetry={retry} />
+    );
+  }
+  if (data.assignments.length === 0) {
+    return (
+      <GlassCard>
+        <EmptyState icon="bi-journal-check" title="No assignments yet"
+          message="Your learning journey will appear here once staff assign it to you." />
+      </GlassCard>
+    );
+  }
+  return (
+    <div className="tw-grid tw-gap-4 md:tw-grid-cols-2">
+      {data.assignments.map((assignment) => (
+        <JourneyCard key={assignment.id} assignment={assignment} />
+      ))}
+    </div>
+  );
+}
+
+// Legacy per-module coursework tasks (submit for staff review). Shown below
+// the journey cards for students; staff/admin see only this list, as before.
+function LegacyAssignmentsSection({ heading = 'Coursework tasks' }) {
+  const { status, data, error, retry } = useLasakData(getAssignments);
+  return (
+    <section aria-label={heading} className="tw-mt-10">
+      <div className="tw-flex tw-flex-wrap tw-items-start tw-gap-3 tw-mb-4">
+        <div className="tw-flex-1 tw-min-w-[220px]">
+          <h2 className="tw-font-display tw-text-xl tw-font-bold">{heading}</h2>
+          <p className="tw-text-muted tw-text-sm tw-mt-1">
+            Module tasks to submit for staff review and feedback.
+          </p>
+        </div>
+        {status === 'ready' && (
+          <DataSourceBadge simulated={data.simulated} fallbackReason={data.fallbackReason} />
+        )}
+      </div>
+      {status === 'loading' && <LoadingSkeleton rows={2} label="Loading coursework tasks" />}
+      {status === 'error' && <ErrorState message={error?.message} onRetry={retry} />}
+      {status === 'ready' && (data.assignments.length === 0 ? (
         <GlassCard>
-          <EmptyState icon="bi-journal-check" title="No assignments yet"
-            message="Assignments will appear here as your modules publish them. Keep learning on the World Map meanwhile." />
-          <div className="tw-text-center tw-mt-2"><Button to="/map" variant="ghost">Open World Map</Button></div>
+          <EmptyState icon="bi-journal-check" title="No coursework tasks yet"
+            message="Module tasks will appear here as your modules publish them." />
         </GlassCard>
       ) : (
         <div className="tw-grid tw-gap-4 md:tw-grid-cols-2">
           {data.assignments.map((assignment) => (
             <GlassCard key={assignment.id} aria-label={assignment.title} className="tw-grid tw-gap-3 tw-content-start">
               <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
-                <h2 className="tw-font-display tw-text-lg tw-font-bold tw-flex-1 tw-min-w-[180px]">{assignment.title}</h2>
+                <h3 className="tw-font-display tw-text-lg tw-font-bold tw-flex-1 tw-min-w-[180px]">{assignment.title}</h3>
                 <StatusChip status={assignment.submission?.status || assignment.status} />
               </div>
               <div className="tw-flex tw-flex-wrap tw-gap-2">
@@ -76,6 +176,36 @@ export function AssignmentsList() {
             </GlassCard>
           ))}
         </div>
+      ))}
+    </section>
+  );
+}
+
+export function AssignmentsList() {
+  const role = getStoredRole();
+  const isStudent = !role || isStudentRole(role);
+  // Journey first for students: it ensures enrolment/assignment server-side,
+  // and the legacy list loads after it settles instead of racing it.
+  const journey = useLasakData(
+    () => (isStudent
+      ? getJourneyAssignments()
+      : Promise.resolve({ assignments: [] })),
+    [isStudent],
+  );
+  return (
+    <AppShell>
+      <div className="tw-mb-6">
+        <h1 className="tw-font-display tw-text-3xl sm:tw-text-4xl tw-font-bold">Assignments</h1>
+        <p className="tw-text-muted tw-mt-1">
+          {isStudent
+            ? 'Your learning journey — continue where you left off.'
+            : 'Coursework to submit for staff review and feedback.'}
+        </p>
+      </div>
+      {isStudent && <JourneySection journey={journey} />}
+      {(!isStudent || journey.status !== 'loading') && (
+        <LegacyAssignmentsSection
+          heading={isStudent ? 'Coursework tasks' : 'All assignments'} />
       )}
     </AppShell>
   );

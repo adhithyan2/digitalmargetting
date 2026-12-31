@@ -11,7 +11,7 @@ function ProtectedRoute({ children, adminOnly = false }) {
     return <Navigate to={`/login?redirect=${redirect}`} replace />;
   }
   if (adminOnly && !isAdmin()) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to="/assignments" replace />;
   }
   return children;
 }

@@ -18,6 +18,10 @@ const CollegeStudentAssessments = lazy(() => import('./pages/college/CollegeStud
 const AdminLogin = lazy(() => import('./pages/AdminLogin'));
 const LasakDashboard = lazy(() => import('./lasak/pages/Dashboard'));
 const LasakMap = lazy(() => import('./lasak/pages/Map'));
+const LasakAssignmentMap = lazy(() => import('./lasak/pages/Map').then((m) => ({ default: m.AssignmentMap })));
+const LasakRewardsBalance = lazy(() => import('./lasak/pages/RewardsBalance'));
+const LasakTopicPlayer = lazy(() => import('./lasak/pages/TopicPlayer'));
+const LasakSimulationShell = lazy(() => import('./lasak/pages/SimulationShell'));
 const LasakSearch = lazy(() => import('./lasak/pages/Search'));
 const LasakProfile = lazy(() => import('./lasak/pages/Profile'));
 const LasakTopicShell = lazy(() => import('./lasak/pages/TopicShell'));
@@ -26,6 +30,7 @@ const LasakAssignments = lazy(() => import('./lasak/pages/Assignments').then((m)
 const LasakAssignmentDetail = lazy(() => import('./lasak/pages/Assignments').then((m) => ({ default: m.AssignmentDetail })));
 const LasakStaff = lazy(() => import('./lasak/pages/Staff').then((m) => ({ default: m.StaffDashboard })));
 const LasakStaffAssistant = lazy(() => import('./lasak/pages/StaffAssistant'));
+const LasakStaffConsole = lazy(() => import('./lasak/pages/StaffConsole'));
 const LasakStaffStudent = lazy(() => import('./lasak/pages/Staff').then((m) => ({ default: m.StaffStudentDetail })));
 const LasakSimulator = lazy(() => import('./lasak/pages/Simulator').then((m) => ({ default: m.GoogleAdsSimulator })));
 const LasakSimulatorResults = lazy(() => import('./lasak/pages/Simulator').then((m) => ({ default: m.GoogleAdsResults })));
@@ -93,6 +98,27 @@ function LasakLoadingFallback() {
   );
 }
 
+
+// v3 Phase 3: retired student surfaces redirect into the journey
+// (Assignments, or Profile for certificates). Staff/admin keep direct
+// access to those pages; the demo student also keeps Simulator Explore
+// for testing, while real students reach simulators inside topics.
+function StudentRedirect({ to, allowDemoStudent = false, children }) {
+  let user = null;
+  try {
+    const raw = localStorage.getItem('user') || sessionStorage.getItem('user');
+    user = raw ? JSON.parse(raw) : null;
+  } catch { user = null; }
+  const role = String(user?.role || '').toLowerCase();
+  const isStudent = !role || role === 'student';
+  const isDemoStudent = role === 'student'
+    && String(user?.email || '').trim().toLowerCase() === 'demo.student@lasak.edu';
+  if (isStudent && !(allowDemoStudent && isDemoStudent)) {
+    return <Navigate to={to} replace />;
+  }
+  return children;
+}
+
 function StudentLayout({ children }) {
   return (
     <div className="student-shell" style={{ display: 'flex', minHeight: '100vh' }}>
@@ -119,17 +145,21 @@ function App() {
           <Route path="/college-admin" element={<CollegeAdminDashboard />} />
           <Route path="/college-assessments" element={<ProtectedRoute><StudentLayout><CollegeStudentAssessments /></StudentLayout></ProtectedRoute>} />
           <Route path="/admin/login" element={<AdminLogin />} />
-          <Route path="/dashboard" element={<ProtectedRoute><LasakDashboard /></ProtectedRoute>} />
-          <Route path="/map" element={<ProtectedRoute><LasakMap /></ProtectedRoute>} />
-          <Route path="/search" element={<ProtectedRoute><LasakSearch /></ProtectedRoute>} />
+          <Route path="/dashboard" element={<ProtectedRoute><StudentRedirect to="/assignments"><LasakDashboard /></StudentRedirect></ProtectedRoute>} />
+          <Route path="/map" element={<ProtectedRoute><StudentRedirect to="/assignments"><LasakMap /></StudentRedirect></ProtectedRoute>} />
+          <Route path="/search" element={<ProtectedRoute><StudentRedirect to="/assignments"><LasakSearch /></StudentRedirect></ProtectedRoute>} />
           <Route path="/profile" element={<ProtectedRoute><LasakProfile /></ProtectedRoute>} />
           <Route path="/learn/:moduleId" element={<ProtectedRoute><LasakTopicShell /></ProtectedRoute>} />
           <Route path="/practice/:activityId" element={<ProtectedRoute><LasakActivityPage kind="practice" /></ProtectedRoute>} />
           <Route path="/challenge/:activityId" element={<ProtectedRoute><LasakActivityPage kind="challenge" /></ProtectedRoute>} />
           <Route path="/assignments" element={<ProtectedRoute><LasakAssignments /></ProtectedRoute>} />
+          <Route path="/assignments/:assignmentId/map" element={<ProtectedRoute><LasakAssignmentMap /></ProtectedRoute>} />
+          <Route path="/sim/:topicId/:attemptId" element={<ProtectedRoute><LasakSimulationShell /></ProtectedRoute>} />
+          <Route path="/assignments/:assignmentId/topics/:topicId" element={<ProtectedRoute><LasakTopicPlayer /></ProtectedRoute>} />
           <Route path="/assignments/:assignmentId" element={<ProtectedRoute><LasakAssignmentDetail /></ProtectedRoute>} />
           <Route path="/staff" element={<ProtectedRoute><LasakStaff /></ProtectedRoute>} />
           <Route path="/staff-assistant" element={<ProtectedRoute><LasakStaffAssistant /></ProtectedRoute>} />
+          <Route path="/staff-console" element={<ProtectedRoute><LasakStaffConsole /></ProtectedRoute>} />
           <Route path="/staff/students/:studentId" element={<ProtectedRoute><LasakStaffStudent /></ProtectedRoute>} />
           <Route path="/simulate/google-ads" element={<ProtectedRoute><LasakSimulator /></ProtectedRoute>} />
           <Route path="/simulate/google-ads/results/:attemptId" element={<ProtectedRoute><LasakSimulatorResults /></ProtectedRoute>} />
@@ -143,24 +173,25 @@ function App() {
           <Route path="/quiz/result/:id" element={<ProtectedRoute><StudentLayout><QuizResult /></StudentLayout></ProtectedRoute>} />
           <Route path="/report" element={<ProtectedRoute><StudentLayout><Report /></StudentLayout></ProtectedRoute>} />
           <Route path="/tutor" element={<ProtectedRoute><LasakTutor /></ProtectedRoute>} />
+          <Route path="/balance" element={<ProtectedRoute><LasakRewardsBalance /></ProtectedRoute>} />
           <Route path="/workflows" element={<ProtectedRoute><LasakWorkflows /></ProtectedRoute>} />
           <Route path="/prompts" element={<ProtectedRoute><LasakPrompts /></ProtectedRoute>} />
           <Route path="/lasak-admin" element={<ProtectedRoute><LasakAdmin /></ProtectedRoute>} />
           <Route path="/trainer" element={<ProtectedRoute><LasakTrainer /></ProtectedRoute>} />
-          <Route path="/simulations" element={<ProtectedRoute><LasakSimulations /></ProtectedRoute>} />
-          <Route path="/simulators" element={<ProtectedRoute><LasakSimulatorExplore /></ProtectedRoute>} />
-          <Route path="/simulators/practice/:key" element={<ProtectedRoute><LasakSimulatorPractice /></ProtectedRoute>} />
-          <Route path="/tools" element={<ProtectedRoute><LasakToolsHub /></ProtectedRoute>} />
+          <Route path="/simulations" element={<ProtectedRoute><StudentRedirect to="/assignments"><LasakSimulations /></StudentRedirect></ProtectedRoute>} />
+          <Route path="/simulators" element={<ProtectedRoute><StudentRedirect to="/assignments" allowDemoStudent><LasakSimulatorExplore /></StudentRedirect></ProtectedRoute>} />
+          <Route path="/simulators/practice/:key" element={<ProtectedRoute><StudentRedirect to="/assignments" allowDemoStudent><LasakSimulatorPractice /></StudentRedirect></ProtectedRoute>} />
+          <Route path="/tools" element={<ProtectedRoute><StudentRedirect to="/assignments"><LasakToolsHub /></StudentRedirect></ProtectedRoute>} />
           <Route path="/tools/:toolKey" element={<ProtectedRoute><LasakToolWorkspace /></ProtectedRoute>} />
           <Route path="/labs/:slug" element={<ProtectedRoute><LasakTopicLab /></ProtectedRoute>} />
           <Route path="/simulate/:slug" element={<ProtectedRoute><LasakGenericSimulator /></ProtectedRoute>} />
           <Route path="/simulate/:slug/results/:attemptId" element={<ProtectedRoute><LasakGenericResults /></ProtectedRoute>} />
-          <Route path="/capstone" element={<ProtectedRoute><LasakCapstone /></ProtectedRoute>} />
+          <Route path="/capstone" element={<ProtectedRoute><StudentRedirect to="/assignments"><LasakCapstone /></StudentRedirect></ProtectedRoute>} />
           <Route path="/staff/capstone" element={<ProtectedRoute><LasakStaffCapstone /></ProtectedRoute>} />
-          <Route path="/certificates" element={<ProtectedRoute><LasakCertificates /></ProtectedRoute>} />
+          <Route path="/certificates" element={<ProtectedRoute><StudentRedirect to="/profile"><LasakCertificates /></StudentRedirect></ProtectedRoute>} />
           <Route path="/verify/:code" element={<LasakVerify />} />
-          <Route path="/notifications" element={<ProtectedRoute><LasakNotifications /></ProtectedRoute>} />
-          <Route path="/leaderboard" element={<ProtectedRoute><LasakLeaderboard /></ProtectedRoute>} />
+          <Route path="/notifications" element={<ProtectedRoute><StudentRedirect to="/assignments"><LasakNotifications /></StudentRedirect></ProtectedRoute>} />
+          <Route path="/leaderboard" element={<ProtectedRoute><StudentRedirect to="/assignments"><LasakLeaderboard /></StudentRedirect></ProtectedRoute>} />
           <Route path="/studyverse" element={<ProtectedRoute><StudentLayout><StudyVerseHome /></StudentLayout></ProtectedRoute>} />
           <Route path="/studyverse/image-answer" element={<ProtectedRoute><StudentLayout><ImageToAnswer /></StudentLayout></ProtectedRoute>} />
           <Route path="/studyverse/pdf-qa" element={<ProtectedRoute><StudentLayout><PdfQA /></StudentLayout></ProtectedRoute>} />

@@ -1349,6 +1349,7 @@ export const TUTOR_SOURCE_LABELS = {
   demo_lesson: 'Demo lesson — not AI',
   unavailable: 'Unavailable',
   guardrail: 'Guardrail',
+  no_material: 'Not in course material',
 };
 
 function normalizeQuota(quota) {
@@ -1376,6 +1377,7 @@ function normalizeTutorMessage(m, i = 0) {
     role: msg.role || 'assistant',
     content: str(msg.content ?? msg.body ?? msg.text),
     source: msg.source ?? null,
+    citations: asArray(msg.citations),
     createdAt: msg.createdAt ?? msg.created_at ?? null,
     imageUrl: imageCandidates[0] || null,
     imageUrls: [...new Set(imageCandidates)],
@@ -1458,7 +1460,7 @@ export async function getTutorConversation(conversationId) {
 
 // Real API only — a tutor reply is never faked as AI. Demo mode uses
 // demoTutorReply() below, labelled demo_lesson / simulated.
-export async function sendTutorMessage(conversationId, { message, moduleId, topicId, mode = 'standard', attemptId } = {}) {
+export async function sendTutorMessage(conversationId, { message, moduleId, topicId, mode = 'standard', attemptId, section } = {}) {
   const payload = await fetchJson(`/lasak/tutor/conversations/${enc(conversationId)}/messages`, {
     method: 'POST',
     body: {
@@ -1467,13 +1469,15 @@ export async function sendTutorMessage(conversationId, { message, moduleId, topi
       topic_id: idValue(topicId) || undefined,
       mode,
       attempt_id: idValue(attemptId) || undefined,
+      section: section || undefined,
     },
   });
   const rawMessage = payload.message && typeof payload.message === 'object' ? payload.message : payload;
   return {
     simulated: false,
-    message: normalizeTutorMessage({ ...rawMessage, role: rawMessage.role || 'assistant', source: rawMessage.source ?? payload.source ?? null }),
+    message: normalizeTutorMessage({ ...rawMessage, role: rawMessage.role || 'assistant', source: rawMessage.source ?? payload.source ?? null, citations: payload.citations ?? rawMessage.citations ?? [] }),
     source: payload.source ?? rawMessage.source ?? null,
+    citations: payload.citations ?? [],
     quota: normalizeQuota(payload.quota),
     context: payload.context ?? null,
   };
@@ -3604,3 +3608,228 @@ export async function getToolState(toolKey) {
 }
 export const saveToolState = (toolKey, state) =>
   fetchJson(`/lasak/tools/${enc(toolKey)}/state`, { method: 'PUT', body: { state } });
+
+// --- v3 Phase 3: journey assignments + rewards balance ---------------------
+// Real API only, no demo fallback: journey progress and a points balance
+// must never be invented locally. Errors propagate so pages can show an
+// honest error state with retry. XP stays a separate read-only figure.
+
+export const DEMO_STUDENT_EMAIL = 'demo.student@lasak.edu';
+
+// The labelled demo student (all modules unlocked for testing) keeps access
+// to Simulator Explore; real students reach simulators inside the journey.
+// Identity comes from the stored auth user (set at login / demo-login).
+export function isDemoStudent(user = getStoredUser()) {
+  return String(user?.role || '').toLowerCase() === 'student'
+    && String(user?.email || '').trim().toLowerCase() === DEMO_STUDENT_EMAIL;
+}
+
+export const isStudentRole = (role) =>
+  String(role || '').toLowerCase() === 'student';
+
+function normalizeJourneyAssignment(item) {
+  const a = item && typeof item === 'object' ? item : {};
+  const progress = a.progress && typeof a.progress === 'object' ? a.progress : {};
+  const completed = asNumber(progress.completedTopics);
+  const total = asNumber(progress.totalTopics);
+  return {
+    id: a.id,
+    courseId: a.courseId ?? null,
+    title: a.title || 'Assignment',
+    status: a.status || 'active',
+    dueDate: a.dueDate ?? null,
+    source: a.source ?? null,
+    target: a.target ?? null,
+    isEffective: Boolean(a.isEffective),
+    progress: {
+      completedTopics: completed,
+      totalTopics: total,
+      percent: total > 0 ? Math.round((completed / total) * 100) : 0,
+    },
+    currentTopic: a.currentTopic && typeof a.currentTopic === 'object'
+      ? {
+        id: a.currentTopic.id ?? null,
+        title: a.currentTopic.title || '',
+        state: a.currentTopic.state || 'available',
+      }
+      : null,
+  };
+}
+
+// First-load journey calls can race the shell summary call on server-side
+// enrolment creation and transiently 500; retry once after a short delay.
+async function fetchJourneyJson(path) {
+  try {
+    return await fetchJson(path);
+  } catch (error) {
+    if (!error?.status || error.status < 500) throw error;
+    await new Promise((resolve) => { setTimeout(resolve, 900); });
+    return fetchJson(path);
+  }
+}
+
+export async function getJourneyAssignments() {
+  const payload = await fetchJourneyJson('/lasak/journey/assignments');
+  return {
+    simulated: false,
+    assignments: asArray(payload.assignments).map(normalizeJourneyAssignment),
+    effectiveAssignmentId: payload.effectiveAssignmentId ?? null,
+  };
+}
+
+export async function getJourneyAssignmentMap(assignmentId) {
+  const payload = await fetchJourneyJson(
+    `/lasak/journey/assignments/${encodeURIComponent(assignmentId)}/map`,
+  );
+  const raw = payload.assignment && typeof payload.assignment === 'object'
+    ? payload.assignment : null;
+  if (!raw) {
+    throw new LasakApiError('The LASAK API returned no assignment map.',
+      { reason: 'empty-response' });
+  }
+  return {
+    simulated: false,
+    assignment: {
+      ...normalizeJourneyAssignment(raw),
+      rewards: {
+        balance: asNumber(raw.rewards?.balance),
+        unit: raw.rewards?.unit || 'points',
+      },
+      xp: asNumber(raw.xp),
+      phases: asArray(raw.phases).map((phase, phaseIndex) => ({
+        id: phase?.id ?? `phase-${phaseIndex + 1}`,
+        order: phaseIndex + 1,
+        title: phase?.title || '',
+        modules: asArray(phase?.modules).map((module) => ({
+          id: module?.id,
+          number: module?.number ?? null,
+          code: module?.code
+            || (module?.number != null
+              ? String(module.number).padStart(2, '0') : ''),
+          title: module?.title || '',
+          topics: asArray(module?.topics).map((topic) => ({
+            id: topic?.id,
+            slug: topic?.slug ?? null,
+            title: topic?.title || '',
+            state: topic?.state || 'locked',
+            xpReward: asNumber(topic?.xpReward),
+            stars: asNumber(topic?.stars),
+            bestScore: topic?.bestScore ?? null,
+            passingScore: topic?.passingScore ?? null,
+            lockedRequirement: topic?.lockedRequirement || null,
+            sections: asArray(topic?.sections),
+          })),
+        })),
+      })),
+    },
+  };
+}
+
+export async function getRewardsBalance() {
+  const payload = await fetchJson('/lasak/rewards/balance');
+  return {
+    simulated: false,
+    balance: asNumber(payload.balance),
+    unit: payload.unit || 'points',
+    // XP is separate from rewards points and read-only here.
+    xp: asNumber(payload.xp),
+    history: asArray(payload.history).map((entry) => ({
+      id: entry?.id,
+      amount: asNumber(entry?.amount),
+      reasonCode: entry?.reasonCode || '',
+      sourceType: entry?.sourceType ?? null,
+      sourceId: entry?.sourceId ?? null,
+      note: entry?.note ?? null,
+      createdAt: entry?.createdAt ?? null,
+    })),
+  };
+}
+
+// Lightweight student summary for the shell header (XP / level / name).
+// Real API only; returns null instead of demo figures when unreachable.
+// Cached per page load so shell remounts do not refetch on every route.
+let studentSummaryPromise = null;
+export function getStudentSummary() {
+  if (!studentSummaryPromise) {
+    const load = () => fetchJson('/lasak/student/dashboard')
+      .then((payload) => normalizeStudent(payload.student));
+    studentSummaryPromise = load()
+      // First-load calls race server-side enrolment creation; one delayed
+      // retry keeps the header XP/level from vanishing on a transient 500.
+      .catch(() => new Promise((resolve) => { setTimeout(resolve, 900); })
+        .then(load))
+      .catch(() => {
+        studentSummaryPromise = null; // allow a later retry
+        return null;
+      });
+  }
+  return studentSummaryPromise;
+}
+
+// --- v3 Phase 5: topic player (Learn -> Practice -> Simulate) -------------
+const playerBase = (assignmentId, topicId) =>
+  `/lasak/journey/assignments/${encodeURIComponent(assignmentId)}`
+  + `/topics/${encodeURIComponent(topicId)}`;
+
+export const getTopicPlayer = (assignmentId, topicId) =>
+  fetchJourneyJson(playerBase(assignmentId, topicId));
+export const saveLearnPosition = (assignmentId, topicId, position) =>
+  fetchJson(`${playerBase(assignmentId, topicId)}/learn-progress`,
+    { method: 'PUT', body: { position } });
+export const completeLearn = (assignmentId, topicId) =>
+  fetchJson(`${playerBase(assignmentId, topicId)}/complete-learn`,
+    { method: 'POST' });
+export const completePractice = (assignmentId, topicId) =>
+  fetchJson(`${playerBase(assignmentId, topicId)}/complete-practice`,
+    { method: 'POST' });
+
+// --- v3 Phase 6: Keyword Research practice + tutorial progress ----------
+const kwBase = (a, t) => `${playerBase(a, t)}/keyword-practice`;
+export const getKeywordPractice = (a, t) => fetchJourneyJson(kwBase(a, t));
+export const searchKeywords = (a, t, query) =>
+  fetchJson(`${kwBase(a, t)}/search`, { method: 'POST', body: { query } });
+export const saveKeywordDraft = (a, t, draft) =>
+  fetchJson(`${kwBase(a, t)}/draft`, { method: 'PUT', body: { draft } });
+export const submitKeywordPractice = (a, t, draft) =>
+  fetchJson(`${kwBase(a, t)}/submit`, { method: 'POST', body: { draft } });
+export const saveTutorialProgress = (topicId, body) =>
+  fetchJson(`/lasak/journey/topics/${encodeURIComponent(topicId)}/tutorial-progress`,
+    { method: 'PUT', body });
+
+// --- v3 Phase 7: full-screen simulation attempts -------------------------
+const simBase = (topicId) =>
+  `/lasak/journey/topics/${encodeURIComponent(topicId)}/sim`;
+export const startSimAttempt = (topicId) =>
+  fetchJson(`${simBase(topicId)}/start`, { method: 'POST' });
+export const getSimAttempt = (topicId, attemptId) =>
+  fetchJourneyJson(`${simBase(topicId)}/attempts/${attemptId}`);
+export const saveSimDraft = (topicId, attemptId, draft, revision) =>
+  fetchJson(`${simBase(topicId)}/attempts/${attemptId}/draft`,
+    { method: 'PUT', body: { draft, revision } });
+export const submitSimAttempt = (topicId, attemptId, draft, revision) =>
+  fetchJson(`${simBase(topicId)}/attempts/${attemptId}/submit`,
+    { method: 'POST', body: { draft, revision } });
+export const searchSimKeywords = (topicId, query) =>
+  fetchJson(`${simBase(topicId)}/search`,
+    { method: 'POST', body: { query } });
+
+// v3 Phase 11 profile (real API only; no demo fallback for edits)
+export async function getProfileV3() {
+  return fetchJson('/lasak/student/profile-v3');
+}
+export async function saveProfileV3(fields) {
+  return fetchJson('/lasak/student/profile-v3', { method: 'PATCH', body: fields });
+}
+export async function uploadProfilePhoto(file) {
+  const token = getToken();
+  const form = new FormData();
+  form.append('photo', file);
+  const response = await fetch(`${API_BASE}/lasak/student/profile/photo`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    body: form,
+  });
+  const payload = await response.json().catch(() => null);
+  if (!response.ok) throw new LasakApiError(payload?.error || 'Photo upload failed');
+  return payload;
+}

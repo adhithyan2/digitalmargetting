@@ -14,7 +14,10 @@ test('admin opens AI Staff Assistant and asks a question', async ({ page }) => {
 
 test('student lab difficulty + save progress + dark toggle', async ({ page }) => {
   await loginAsStudent(page);
-  await page.getByRole('button', { name: 'Toggle dark theme' }).click();
+  // v3 Phase 3: student theme toggle lives in the profile menu.
+  await page.getByRole('button', { name: /Profile menu/ }).click();
+  await page.getByRole('menuitem', { name: 'Toggle dark theme' }).click();
+  await page.keyboard.press('Escape');
   await expect(page.locator('.lasak-root[data-theme="dark"]')).toBeVisible();
   await page.goto('/labs/m01-ecosystem-channel-builder');
   await expect(page.getByLabel('Lab difficulty')).toBeVisible();

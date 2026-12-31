@@ -17,12 +17,14 @@ import lasak_increment7_models  # noqa: F401  (Increment 7 tables)
 import lasak_increment8_models  # noqa: F401  (Increment 8 tables)
 import lasak_labs_models  # noqa: F401  (topic simulator labs & practice brand)
 import lasak_increment15_models  # noqa: F401  (v2 batches/materials/AI recs)
+import lasak_journey_models  # noqa: F401  (v3 Phase 2 journey/rewards)
+import lasak_staff_console_models  # noqa: F401  (v3 Phase 9 console)
 import os
 from dotenv import load_dotenv
 from sqlalchemy import text
 load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), '.env'), override=True)
 
-EXPECTED_MIGRATION_HEAD = '0012_increment15_v2'
+EXPECTED_MIGRATION_HEAD = '0021_v3_staff_console'
 _REQUEST_ID_RE = re.compile(r'^[A-Za-z0-9._-]{1,64}$')
 
 _SECURITY_HEADERS = {
@@ -151,6 +153,9 @@ def create_app(config_overrides=None):
     from routes.lasak_increment21 import lasak_increment21_bp
     from routes.lasak_increment22 import lasak_increment22_bp
     from routes.lasak_increment23 import lasak_increment23_bp
+    from routes.lasak_journey import lasak_journey_bp
+    from routes.lasak_profile import lasak_profile_bp
+    from routes.lasak_staff_console import lasak_staff_console_bp
     import lasak_tools_models  # noqa: F401 (tool state table)
     import lasak_increment22_models  # noqa: F401 (optimisation attempts)
 
@@ -181,6 +186,9 @@ def create_app(config_overrides=None):
     app.register_blueprint(lasak_increment21_bp, url_prefix='/api/lasak')
     app.register_blueprint(lasak_increment22_bp, url_prefix='/api/lasak')
     app.register_blueprint(lasak_increment23_bp, url_prefix='/api/lasak')
+    app.register_blueprint(lasak_journey_bp, url_prefix='/api/lasak')
+    app.register_blueprint(lasak_profile_bp, url_prefix='/api/lasak')
+    app.register_blueprint(lasak_staff_console_bp, url_prefix='/api/lasak')
 
     # Schema is managed by Alembic migrations (backend/migrations).
     # create_all + legacy additive ALTERs run ONLY when DB_AUTO_CREATE

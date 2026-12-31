@@ -400,6 +400,11 @@ export default function Tutor() {
                 {message.content && (
                   <p className="tw-text-sm tw-whitespace-pre-wrap tw-break-words">{message.content}</p>
                 )}
+                {message.citations?.length > 0 && (
+                  <p className="tw-text-xs tw-text-muted tw-mt-2">
+                    Sources: {message.citations.map((c) => c.label).join('; ')}
+                  </p>
+                )}
                 {(message.imageUrls?.length ? message.imageUrls : message.imageUrl ? [message.imageUrl] : [])
                   .map((imageUrl) => (
                     <AuthenticatedImage key={imageUrl} url={imageUrl}

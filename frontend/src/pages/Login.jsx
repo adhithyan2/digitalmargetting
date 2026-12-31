@@ -44,7 +44,7 @@ function Login() {
     try {
       const res = await authAPI.demoLogin(role);
       setAuth(res.data.token, res.data.user);
-      navigate(role === 'student' ? '/dashboard' : role === 'staff' ? '/staff' : '/admin/dashboard');
+      navigate(role === 'student' ? '/assignments' : role === 'staff' ? '/staff' : '/admin/dashboard');
     } catch (err) {
       setError(err.response?.data?.error || 'Demo login failed. Please try again.');
     } finally { setDemoLoading(''); }
@@ -60,7 +60,8 @@ function Login() {
       const res = await authAPI.login({ ...form, remember_me: rememberMe });
       setAuth(res.data.token, { ...res.data.student, role: 'student' }, rememberMe);
       // Return to the page the user originally wanted (e.g. /codearena),
-      // falling back to the dashboard. Only internal paths are honored.
+      // falling back to Assignments (the student journey entry). Only
+      // internal paths are honored; retired student URLs redirect there.
       let redirect = searchParams.get('redirect');
       if (!redirect) {
         try { redirect = sessionStorage.getItem('redirect_after_login'); } catch (e) { redirect = null; }
@@ -69,7 +70,7 @@ function Login() {
       if (redirect && redirect.startsWith('/') && !redirect.startsWith('//') && redirect !== '/login') {
         navigate(redirect);
       } else {
-        navigate('/dashboard');
+        navigate('/assignments');
       }
     } catch (err) {
       // No response at all usually means the backend server is not
@@ -88,7 +89,7 @@ function Login() {
           <div className="col-lg-4 d-flex align-items-center justify-content-center p-4" style={{ animation: 'scaleIn 0.6s ease-out' }}>
             <div className="p-4 p-xl-5" style={{ width: 420, maxWidth: '100%', background: '#FFFFFF', borderRadius: 16, border: '1px solid #E2E8F0', boxShadow: '0 1px 3px rgba(15,23,42,0.06), 0 12px 32px rgba(15,23,42,0.06)' }}>
               <div className="text-center mb-4">
-                <img src="/assets/padimate-logo.png" alt="LASAK EDU logo" style={{ width: 56, height: 'auto', borderRadius: 14, objectFit: 'contain', margin: '0 auto 14px', display: 'block', boxShadow: '0 4px 14px rgba(37,99,235,0.18)' }} />
+                <img src="/assets/lasak-logo.svg" alt="LASAK EDU logo" style={{ width: 56, height: 'auto', borderRadius: 14, objectFit: 'contain', margin: '0 auto 14px', display: 'block', boxShadow: '0 4px 14px rgba(37,99,235,0.18)' }} />
                 <h4 className="fw-bold mb-1" style={{ fontSize: 22, color: '#0F172A' }}>Welcome Back</h4>
                 <p className="mb-0" style={{ fontSize: 14, color: '#64748B' }}>Sign in to continue your learning journey</p>
               </div>
