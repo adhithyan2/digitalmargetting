@@ -107,47 +107,9 @@ export function AssignmentMap() {
   }
 
   const { assignment } = data;
-  const { progress, currentTopic } = assignment;
-  const dueLabel = assignment.dueDate
-    ? new Date(assignment.dueDate).toLocaleDateString(undefined, {
-      day: 'numeric', month: 'short', year: 'numeric',
-    })
-    : null;
-
   return (
     <AppShell>
-      <Button to="/assignments" variant="ghost" className="tw-mb-4">
-        <i className="bi bi-arrow-left" aria-hidden="true" /> All assignments
-      </Button>
-      <div className="tw-flex tw-flex-wrap tw-items-start tw-gap-3 tw-mb-4">
-        <div className="tw-flex-1 tw-min-w-[220px]">
-          <p className="tw-text-xs tw-font-bold tw-tracking-wide tw-text-primary tw-uppercase">Assignment journey</p>
-          <h1 className="tw-font-display tw-text-3xl sm:tw-text-4xl tw-font-bold tw-text-ink tw-mt-1">{assignment.title}</h1>
-          <p className="tw-text-muted tw-mt-1">
-            Follow the winding path through 18 modules. Complete a module
-            to unlock the next — the map updates automatically.
-          </p>
-        </div>
-      </div>
-      <GlassCard aria-label="Assignment progress" className="tw-mb-6 tw-grid tw-gap-3">
-        <ProgressBar
-          percent={progress.percent}
-          label={`${progress.completedTopics} of ${progress.totalTopics} topics completed`}
-          ariaLabel={`Progress in ${assignment.title}: ${progress.completedTopics} of ${progress.totalTopics} topics completed`}
-        />
-        <div className="tw-flex tw-flex-wrap tw-gap-2">
-          {currentTopic
-            ? <Chip icon="bi-play-circle">Current topic: {currentTopic.title}</Chip>
-            : (
-              <Chip icon="bi-check-circle-fill" tone="tw-text-[#15803D] tw-border-[#BBF7D0] tw-bg-[#DCFCE7]">
-                All topics completed
-              </Chip>
-            )}
-          <Chip icon="bi-calendar-event">{dueLabel ? `Due ${dueLabel}` : 'No due date'}</Chip>
-          <Chip icon="bi-lightning-charge-fill">{assignment.xp ?? 0} XP earned</Chip>
-          <Chip icon="bi-coin">{assignment.rewards?.balance ?? 0} reward points</Chip>
-        </div>
-      </GlassCard>
+      <h1 className="tw-sr-only">{assignment.title} — world map</h1>
       <ModuleWorldMap phases={assignment.phases} assignmentId={assignment.id}
         onSelectModule={(module) => navigate(
           `/assignments/${assignment.id}/modules/${module.id}`)} />

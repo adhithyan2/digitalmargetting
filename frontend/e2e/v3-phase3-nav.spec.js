@@ -10,7 +10,7 @@ import {
 const DEMO_DIR = process.env.DEMO_DIR
   || `${process.env.HOME}/workspace/lasak-edu/demo`;
 
-const STUDENT_NAV = ['Student Profile', 'Assignments', 'AI Tutor', 'Rewards Balance'];
+const STUDENT_NAV = ['Profile', 'Assignments', 'AI Tutor', 'Balance'];
 const RETIRED_TO_ASSIGNMENTS = [
   '/dashboard', '/map', '/search', '/simulations', '/tools',
   '/capstone', '/leaderboard', '/notifications', '/simulators',
@@ -34,29 +34,28 @@ test('student lands on Assignments with exactly the 4-item nav', async ({ page }
   await expect(page.getByLabel('Search the course')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Notifications/ })).toHaveCount(0);
 
-  // Profile menu holds profile link, theme toggle and logout.
-  await page.getByRole('button', { name: /Profile menu/ }).click();
-  const menu = page.getByRole('menu', { name: 'Profile' });
-  await expect(menu.getByRole('menuitem', { name: 'Student Profile' })).toBeVisible();
-  await expect(menu.getByRole('menuitem', { name: 'Log out' })).toBeVisible();
-  const theme = menu.getByRole('menuitem', { name: 'Toggle dark theme' });
-  const wasDark = (await theme.getAttribute('aria-pressed')) === 'true';
-  await theme.click();
-  await expect(theme).toHaveAttribute('aria-pressed', String(!wasDark));
-  await theme.click();
-  await expect(theme).toHaveAttribute('aria-pressed', String(wasDark));
-  await page.keyboard.press('Escape');
-  await expect(menu).toBeHidden();
-
-  // Mobile: the nav is a bottom bar. Desktop: a left sidebar.
-  const box = await nav.boundingBox();
   const viewport = page.viewportSize();
+  if (viewport.width < 1024) {
+    // Mobile: profile menu holds profile link, theme toggle and logout.
+    await page.getByRole('button', { name: /Profile menu/ }).click();
+    const menu = page.getByRole('menu', { name: 'Profile' });
+    await expect(menu.getByRole('menuitem', { name: 'Student Profile' })).toBeVisible();
+    await expect(menu.getByRole('menuitem', { name: 'Log out' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+  } else {
+    // Desktop exact top bar: Dark toggle, avatar, Log out (no sidebar).
+    await expect(page.getByRole('button', { name: 'Toggle dark theme' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Log out' })).toBeVisible();
+  }
+  // Mobile: bottom bar. Desktop: top horizontal nav.
+  const box = await nav.boundingBox();
   if (viewport.width < 1024) {
     expect(box.y + box.height).toBeGreaterThan(viewport.height - 90);
     expect(box.width).toBeGreaterThan(viewport.width - 40);
   } else {
-    expect(box.x).toBeLessThan(40);
-    expect(box.width).toBeLessThan(300);
+    expect(box.y).toBeLessThan(80);
+    expect(box.width).toBeGreaterThan(300);
   }
 });
 
@@ -70,8 +69,7 @@ test('student: journey card Continue opens the assignment map', async ({ page })
 
   await page.getByRole('link', { name: /^Continue / }).first().click();
   await expect(page).toHaveURL(/\/assignments\/\d+\/map$/);
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await expect(page.getByText(/of \d+ topics completed/).first()).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toBeAttached();
   await expect(page.getByRole('navigation', { name: 'Primary' })
     .getByRole('link', { name: 'Assignments' }))
     .toHaveAttribute('aria-current', 'page');

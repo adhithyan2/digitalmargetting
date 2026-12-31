@@ -15,10 +15,10 @@ import {
 // Staff/admin/trainer navigation is unchanged from before Phase 3.
 // Legacy PadiMate surfaces stay gated behind VITE_LEGACY_NAV (../config.js).
 const STUDENT_NAV = [
-  { to: '/profile', label: 'Student Profile', icon: 'bi-person-circle' },
+  { to: '/profile', label: 'Profile', ariaLabel: 'Student Profile', icon: 'bi-person-circle' },
   { to: '/assignments', label: 'Assignments', icon: 'bi-journal-check' },
-  { to: '/tutor', label: 'AI Tutor', icon: 'bi-robot' },
-  { to: '/balance', label: 'Rewards Balance', icon: 'bi-coin' },
+  { to: '/tutor', label: 'AI Tutor', icon: 'bi-chat-dots' },
+  { to: '/balance', label: 'Balance', ariaLabel: 'Rewards Balance', icon: 'bi-wallet2' },
 ];
 const STAFF_NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard', icon: 'bi-speedometer2' },
@@ -247,14 +247,14 @@ export default function AppShell({ student, children }) {
     : '';
   const homeTo = isStudent ? '/assignments' : '/dashboard';
   return (
-    <div data-theme={dark ? 'dark' : 'light'} className="lasak-root tw-flex tw-flex-col lg:tw-grid lg:tw-grid-cols-[260px_minmax(0,1fr)] lg:tw-grid-rows-[auto_minmax(0,1fr)]">
+    <div data-theme={dark ? 'dark' : 'light'} className={isStudent ? 'lasak-root tw-flex tw-flex-col' : 'lasak-root tw-flex tw-flex-col lg:tw-grid lg:tw-grid-cols-[260px_minmax(0,1fr)] lg:tw-grid-rows-[auto_minmax(0,1fr)]'}>
       {/* One nav element for every viewport (links never duplicated):
           desktop sidebar; students get a fixed 4-item bottom bar on mobile;
           staff keep the horizontal scroll row under the top bar. */}
       <aside
         style={isStudent ? { paddingBottom: 'env(safe-area-inset-bottom)' } : undefined}
         className={isStudent
-          ? 'tw-fixed tw-bottom-0 tw-inset-x-0 tw-z-40 tw-bg-surface tw-border-t tw-border-solid tw-border-outlineVariant lg:tw-sticky lg:tw-top-0 lg:tw-bottom-auto lg:tw-inset-x-auto lg:tw-z-auto lg:tw-row-span-2 lg:tw-h-screen lg:tw-overflow-y-auto lg:tw-border-t-0 lg:tw-border-r'
+          ? 'tw-fixed tw-bottom-0 tw-inset-x-0 tw-z-40 tw-bg-surface tw-border-t tw-border-solid tw-border-outlineVariant lg:tw-hidden'
           : 'tw-order-2 lg:tw-order-none lg:tw-row-span-2 tw-bg-surface tw-border-b lg:tw-border-b-0 lg:tw-border-r tw-border-solid tw-border-outlineVariant lg:tw-sticky lg:tw-top-0 lg:tw-h-screen lg:tw-overflow-y-auto'}>
         <div className="tw-hidden lg:tw-flex tw-items-center tw-gap-3 tw-px-5 tw-pt-6 tw-pb-5">
           <BrandMark />
@@ -267,15 +267,15 @@ export default function AppShell({ student, children }) {
         </div>
         <nav aria-label="Primary"
           className={isStudent
-            ? 'tw-grid tw-grid-cols-4 tw-gap-1 tw-px-2 tw-py-1.5 lg:tw-flex lg:tw-flex-col lg:tw-px-3 lg:tw-py-0 lg:tw-pb-6'
+            ? 'tw-grid tw-grid-cols-4 tw-gap-1 tw-px-2 tw-py-1.5'
             : 'lasak-nav-scroll tw-flex tw-flex-nowrap lg:tw-flex-col tw-gap-1 tw-px-3 tw-py-2 lg:tw-px-3 lg:tw-py-0 lg:tw-pb-6'}>
           {nav.map((item) => (
-            <NavLink key={item.to} to={item.to} aria-label={item.label}
+            <NavLink key={item.to} to={item.to} aria-label={item.ariaLabel || item.label}
               className={({ isActive }) => (isStudent
-                ? `tw-flex tw-flex-col lg:tw-flex-row tw-items-center tw-justify-center lg:tw-justify-start tw-gap-0.5 lg:tw-gap-2.5 tw-min-h-[52px] lg:tw-min-h-[44px] tw-min-w-0 tw-px-1 lg:tw-px-3 tw-py-1.5 lg:tw-py-2 tw-rounded-xl tw-text-[11px] sm:tw-text-xs lg:tw-text-sm tw-font-semibold tw-text-center lg:tw-text-left tw-transition-colors tw-duration-state ${isActive ? 'tw-bg-[#EEF2FF] tw-text-primary' : 'tw-text-[#475569] hover:tw-text-ink hover:tw-bg-containerLow'}`
+                ? `tw-flex tw-flex-col tw-items-center tw-justify-center tw-gap-0.5 tw-min-h-[52px] tw-min-w-0 tw-px-1 tw-py-1.5 tw-rounded-xl tw-text-[11px] sm:tw-text-xs tw-font-semibold tw-text-center tw-transition-colors tw-duration-state ${isActive ? 'tw-bg-[#EEF2FF] tw-text-primary' : 'tw-text-[#475569] hover:tw-text-ink hover:tw-bg-containerLow'}`
                 : `tw-inline-flex tw-items-center tw-gap-2.5 tw-shrink-0 tw-whitespace-nowrap tw-min-h-[44px] tw-px-3 tw-py-2 tw-rounded-xl tw-text-sm tw-font-semibold tw-transition-colors tw-duration-state ${isActive ? 'tw-bg-[#EEF2FF] tw-text-primary' : 'tw-text-[#475569] hover:tw-text-ink hover:tw-bg-containerLow'}`)}>
               <i className={`bi ${item.icon} tw-text-base`} aria-hidden="true" />
-              <span className={isStudent ? 'tw-whitespace-nowrap lg:tw-flex-1' : 'tw-flex-1'}>{item.label}</span>
+              <span className={isStudent ? 'tw-whitespace-nowrap' : 'tw-flex-1'}>{item.label}</span>
               {item.to === '/notifications' && unreadCount > 0 && (
                 <span className="tw-min-w-[18px] tw-h-[18px] tw-px-1 tw-rounded-full tw-bg-secondaryContainer tw-text-white tw-text-[11px] tw-font-bold tw-flex tw-items-center tw-justify-center"
                   aria-label={`${unreadCount} unread`}>
@@ -291,12 +291,30 @@ export default function AppShell({ student, children }) {
           no search, no notification bell. Staff: unchanged full header. */}
       <header className="tw-order-1 lg:tw-order-none tw-sticky tw-top-0 tw-z-30 tw-border-b tw-border-solid tw-border-outlineVariant tw-bg-surface/90 tw-backdrop-blur">
         <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-3 tw-gap-y-2 tw-px-4 sm:tw-px-6 tw-py-3">
-          <Link to={homeTo} className="tw-flex lg:tw-hidden tw-items-center tw-gap-2 tw-shrink-0 tw-min-h-[44px]" aria-label="LASAK EDU home">
-            <BrandMark />
-            <span className="tw-font-display tw-font-bold tw-text-base tw-tracking-tight tw-text-ink">
-              <span className="tw-text-primary">LASAK</span> EDU
-            </span>
-          </Link>
+          {isStudent ? (
+            <>
+              <Link to={homeTo} aria-label="LASAK EDU home"
+                className="tw-flex tw-items-center tw-shrink-0 tw-min-h-[44px] tw-pl-2.5 tw-font-display tw-font-extrabold tw-text-[17px] tw-tracking-tight tw-text-ink"
+                style={{ borderLeft: '3px solid #4F46E5' }}>
+                <span className="tw-text-primary">LASAK</span>&nbsp;EDU
+              </Link>
+              <nav aria-label="Primary" className="tw-hidden lg:tw-flex tw-items-center tw-gap-1 tw-ml-6">
+                {STUDENT_NAV.map((item) => (
+                  <NavLink key={item.to} to={item.to} aria-label={item.ariaLabel || item.label}
+                    className={({ isActive }) => `tw-inline-flex tw-items-center tw-gap-2 tw-min-h-[44px] tw-px-4 tw-py-2 tw-rounded-lg tw-text-sm tw-font-semibold tw-transition-colors ${isActive ? 'tw-bg-primary tw-text-white' : 'tw-text-[#334155] hover:tw-bg-containerLow'}`}>
+                    <i className={`bi ${item.icon}`} aria-hidden="true" />{item.label}
+                  </NavLink>
+                ))}
+              </nav>
+            </>
+          ) : (
+            <Link to={homeTo} className="tw-flex lg:tw-hidden tw-items-center tw-gap-2 tw-shrink-0 tw-min-h-[44px]" aria-label="LASAK EDU home">
+              <BrandMark />
+              <span className="tw-font-display tw-font-bold tw-text-base tw-tracking-tight tw-text-ink">
+                <span className="tw-text-primary">LASAK</span> EDU
+              </span>
+            </Link>
+          )}
           {!isStudent && (
             <form role="search" onSubmit={submitSearch}
               className="tw-order-3 tw-w-full sm:tw-order-none sm:tw-w-auto sm:tw-flex-1 tw-min-w-0 sm:tw-max-w-md">
@@ -321,8 +339,24 @@ export default function AppShell({ student, children }) {
                     )}
                   </Chip>
                 )}
-                <ProfileMenu name={displayName} initials={initials} dark={dark}
-                  onToggleDark={() => setDark(!dark)} onLogout={handleLogout} />
+                <button type="button" onClick={() => setDark(!dark)} aria-label="Toggle dark theme" aria-pressed={dark}
+                  className="tw-hidden lg:tw-inline-flex tw-items-center tw-gap-1.5 tw-min-h-[44px] tw-px-2 tw-text-sm tw-font-semibold tw-text-[#334155] hover:tw-text-ink">
+                  <i className={`bi ${dark ? 'bi-sun' : 'bi-moon'}`} aria-hidden="true" />{dark ? 'Light' : 'Dark'}
+                </button>
+                <Link to="/profile" aria-label="Student Profile"
+                  className="tw-hidden lg:tw-flex tw-items-center tw-justify-center tw-w-9 tw-h-9 tw-rounded-full tw-border tw-border-solid tw-border-outlineVariant tw-bg-surface tw-text-[#334155]">
+                  {initials
+                    ? <span className="tw-text-xs tw-font-bold" aria-hidden="true">{initials}</span>
+                    : <i className="bi bi-person-circle tw-text-lg" aria-hidden="true" />}
+                </Link>
+                <button type="button" onClick={handleLogout} aria-label="Log out"
+                  className="tw-hidden lg:tw-inline-flex tw-items-center tw-gap-1.5 tw-min-h-[44px] tw-px-2 tw-text-sm tw-font-semibold tw-text-[#334155] hover:tw-text-ink">
+                  <i className="bi bi-box-arrow-right" aria-hidden="true" />Log out
+                </button>
+                <span className="lg:tw-hidden">
+                  <ProfileMenu name={displayName} initials={initials} dark={dark}
+                    onToggleDark={() => setDark(!dark)} onLogout={handleLogout} />
+                </span>
               </>
             ) : (
               <>

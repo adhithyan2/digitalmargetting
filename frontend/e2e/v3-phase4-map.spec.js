@@ -24,9 +24,7 @@ test('map: 18 module nodes, phase bands, start/finish, current', async ({ page }
   }
   await expect(page.getByText('You are here')).toBeVisible();
   await expect(page.locator('[data-current="true"]')).toHaveCount(1);
-  await expect(page.getByText(/topics completed/)).toBeVisible();
-  await expect(page.getByText(/reward points/)).toBeVisible();
-  // Dashed path must wind through alternating node centers, not run as
+  // Solid path must wind through alternating node centers, not run as
   // a straight spine: its x coordinates span a wide range.
   const pathD = await page.locator('[data-map-path]').getAttribute('d');
   const xs = [...pathD.matchAll(/[MC] ([\d.]+) /g)].map((m) => Number(m[1]));
