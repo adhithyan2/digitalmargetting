@@ -109,7 +109,10 @@ export default function ModuleTopics() {
           </p>
           {currentTopic && currentTopic.state !== 'locked' ? (
             <Button to={topicHref(currentTopic)} className="tw-mt-3">
-              Continue lesson <i className="bi bi-arrow-right" aria-hidden="true" />
+              {module.completedTopics === 0
+                && currentTopic.state === 'available'
+                ? 'Start lesson' : 'Continue lesson'}{' '}
+              <i className="bi bi-arrow-right" aria-hidden="true" />
             </Button>
           ) : (
             <p className="tw-text-sm tw-text-muted tw-mt-3">
@@ -188,7 +191,9 @@ export default function ModuleTopics() {
                   </button>
                 ) : (
                   <Button to={topicHref(topic)}>
-                    {isCurrent ? 'Continue lesson'
+                    {isCurrent
+                      ? (topic.state === 'available'
+                        ? 'Start lesson' : 'Continue lesson')
                       : completed ? 'Revisit' : 'Open topic'}
                   </Button>
                 )}

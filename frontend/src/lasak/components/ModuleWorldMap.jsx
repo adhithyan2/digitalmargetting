@@ -108,7 +108,7 @@ function ModuleNode({ module: mod, seqIndex, offsetPx, onSelectModule, registerC
 
   return (
     <li className="tw-relative tw-z-10 tw-flex tw-justify-center tw-py-4">
-      <div className="tw-flex tw-flex-col tw-items-center tw-transition-transform tw-duration-300"
+      <div className="tw-flex tw-flex-col tw-items-center"
         style={offsetPx ? { transform: `translateX(${offsetPx}px)` } : undefined}>
         <button type="button" data-module-node="" data-state={state}
           data-current={isCurrent ? 'true' : undefined}
@@ -222,12 +222,16 @@ export default function ModuleWorldMap({ phases = [], assignmentId, onSelectModu
     return () => window.removeEventListener('resize', updateSize);
   }, [orderedModules.length]);
 
+  // Alternating offsets on every viewport (mobile included) so the
+  // dashed path visibly winds in an S-curve through the node centers.
   const maxOffset = trackSize.width < 460
-    ? 0
+    ? Math.max(34, Math.min(62, (trackSize.width - 200) / 2))
     : Math.min(165, Math.max(70, (trackSize.width - 220) / 2));
 
   // Measure circle centers and build decorative dashed SVG path segments.
   useLayoutEffect(() => {
+    let raf = 0;
+    const measure = () => {
     const trackEl = trackRef.current;
     if (!trackEl || !orderedModules.length) {
       setPaths({ base: '', progress: '' });
@@ -256,7 +260,11 @@ export default function ModuleWorldMap({ phases = [], assignmentId, onSelectModu
       : lastReached >= 0
         ? buildCurvePath([startPt, ...modPts.slice(0, lastReached + 1)].filter(Boolean))
         : '';
-    setPaths({ base, progress });
+    setPaths((prev) => (prev.base === base && prev.progress === progress
+      ? prev : { base, progress }));
+    };
+    raf = requestAnimationFrame(measure);
+    return () => cancelAnimationFrame(raf);
   }, [orderedModules, trackSize.width, trackSize.height, maxOffset]);
 
   // Auto-scroll current node into view (respect reduced motion); focus if ?focus=current.
@@ -308,7 +316,7 @@ export default function ModuleWorldMap({ phases = [], assignmentId, onSelectModu
           viewBox={trackSize.width > 0 && trackSize.height > 0 ? `0 0 ${trackSize.width} ${trackSize.height}` : undefined}
           className="tw-pointer-events-none tw-absolute tw-inset-0 tw-z-0 tw-overflow-visible">
           {paths.base && (
-            <path d={paths.base} fill="none" stroke="#C7D2FE" strokeWidth="4"
+            <path data-map-path="" d={paths.base} fill="none" stroke="#C7D2FE" strokeWidth="4"
               strokeDasharray="10 10" strokeLinecap="round" />
           )}
           {paths.progress && (

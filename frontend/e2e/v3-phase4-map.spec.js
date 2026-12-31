@@ -26,6 +26,11 @@ test('map: 18 module nodes, phase bands, start/finish, current', async ({ page }
   await expect(page.locator('[data-current="true"]')).toHaveCount(1);
   await expect(page.getByText(/topics completed/)).toBeVisible();
   await expect(page.getByText(/reward points/)).toBeVisible();
+  // Dashed path must wind through alternating node centers, not run as
+  // a straight spine: its x coordinates span a wide range.
+  const pathD = await page.locator('[data-map-path]').getAttribute('d');
+  const xs = [...pathD.matchAll(/[MC] ([\d.]+) /g)].map((m) => Number(m[1]));
+  expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(60);
   await expectNoHorizontalOverflow(page);
 });
 
@@ -39,7 +44,7 @@ test('map: module click opens topic list, topic opens player', async ({ page }) 
     .toBeVisible();
   await expect(page.getByRole('heading', { name: 'Topics in this module' }))
     .toBeVisible();
-  await page.getByRole('link', { name: /Continue lesson|Open topic|Revisit/ })
+  await page.getByRole('link', { name: /Start lesson|Continue lesson|Open topic|Revisit/ })
     .first().click();
   await expect(page).toHaveURL(/\/assignments\/\d+\/topics\/\d+/);
 });
