@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { EmptyState, GlassCard } from './primitives';
+import StudentAvatar from './StudentAvatar';
 
 // Exact-match module world map (owner reference video): full-width white,
 // huge vertical spacing, 72px white circles with thin outline, 3 small
@@ -146,6 +147,30 @@ export default function ModuleWorldMap({
     let raf = 0;
     let startTs = null;
     const DURATION = 2000;
+    // Hard fallback: even if rAF/path measurement lags or fails,
+    // auto-entry happens at ~2.6s. Never block on animation.
+    const fallback = setTimeout(arrive, 2600);
+    // Precompute path lengths ONCE (sampling per frame caused the
+    // stuck/janky travel). Per frame: one getPointAtLength only.
+    let fromLen = null; let toLen = null;
+    const path = pathRef.current;
+    if (path?.getTotalLength) {
+      try {
+        const total = path.getTotalLength();
+        const nearest = (target) => {
+          let best = 0; let bestDist = Infinity;
+          for (let s = 0; s <= 200; s += 1) {
+            const len = (s / 200) * total;
+            const q = path.getPointAtLength(len);
+            const d = (q.x - target.x) ** 2 + (q.y - target.y) ** 2;
+            if (d < bestDist) { bestDist = d; best = len; }
+          }
+          return best;
+        };
+        fromLen = nearest(fromPt);
+        toLen = nearest(toPt);
+      } catch { fromLen = null; toLen = null; }
+    }
     const tick = (ts) => {
       if (startTs === null) startTs = ts;
       const raw = Math.min(1, (ts - startTs) / DURATION);
@@ -155,23 +180,10 @@ export default function ModuleWorldMap({
         x: fromPt.x + (toPt.x - fromPt.x) * eased,
         y: fromPt.y + (toPt.y - fromPt.y) * eased,
       };
-      const path = pathRef.current;
-      if (path?.getTotalLength) {
+      if (fromLen !== null && path?.getPointAtLength) {
         try {
-          const total = path.getTotalLength();
-          const nearest = (target) => {
-            let best = 0; let bestDist = Infinity;
-            for (let s = 0; s <= 400; s += 1) {
-              const len = (s / 400) * total;
-              const q = path.getPointAtLength(len);
-              const d = (q.x - target.x) ** 2 + (q.y - target.y) ** 2;
-              if (d < bestDist) { bestDist = d; best = len; }
-            }
-            return best;
-          };
-          const len = nearest(fromPt)
-            + (nearest(toPt) - nearest(fromPt)) * eased;
-          pos = path.getPointAtLength(len);
+          pos = path.getPointAtLength(
+            fromLen + (toLen - fromLen) * eased);
         } catch { /* linear fallback above */ }
       }
       setMarker(pos);
@@ -183,10 +195,18 @@ export default function ModuleWorldMap({
           behavior: 'auto' });
       }
       if (raw < 1) { raf = requestAnimationFrame(tick); }
-      else { setTimeout(arrive, 250); }
+      else { clearTimeout(fallback); setTimeout(arrive, 200); }
     };
+    setMarker(fromPt);
+    const root0 = rootRef.current;
+    if (root0) {
+      window.scrollTo({
+        top: root0.getBoundingClientRect().top + window.scrollY
+          + fromPt.y - window.innerHeight / 2, behavior: 'auto',
+      });
+    }
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    return () => { cancelAnimationFrame(raf); clearTimeout(fallback); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [auto, width, orderedModules.length]);
 
@@ -337,13 +357,15 @@ export default function ModuleWorldMap({
 
       {auto && marker && (
         <span data-auto-marker="" aria-hidden="true"
-          className="tw-absolute tw-z-20 tw-grid tw-place-items-center tw-w-11 tw-h-11 tw-rounded-full tw-text-white tw-shadow-lg"
+          className="tw-absolute tw-z-20 tw-pointer-events-none"
           style={{
             left: `${marker.x}px`, top: `${marker.y}px`,
-            transform: 'translate(-50%, -50%)',
-            background: '#4F46E5', fontSize: '20px',
+            transform: 'translate(-50%, -96%)',
+            willChange: 'left, top',
           }}>
-          <i className="bi bi-person-standing" />
+          <span className="auto-avatar-bob tw-block">
+            <StudentAvatar size={76} />
+          </span>
         </span>
       )}
       {auto && (

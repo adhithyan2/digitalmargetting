@@ -121,3 +121,13 @@ html { scrollbar-width: thin; scrollbar-color: #CBD5E1 transparent; }
   .journey-node--left::before { right: -8.7%; }
   .journey-node--right::before { left: -8.7%; }
 }
+
+/* Automated-journey student avatar: gentle bob while travelling. */
+@keyframes auto-avatar-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+.auto-avatar-bob { animation: auto-avatar-bob 0.55s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .auto-avatar-bob { animation: none; }
+}

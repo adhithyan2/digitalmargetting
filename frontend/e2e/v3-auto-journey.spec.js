@@ -13,6 +13,7 @@ test('auto: map animates then practice opens by itself', async ({ page }, testIn
   await expect(page).toHaveURL(/\/assignments\/\d+\/map\?auto=1$/);
   await expect(page.locator('[data-stop-auto]')).toBeVisible();
   await expect(page.locator('[data-auto-marker]')).toBeVisible();
+  await page.waitForTimeout(800);
   const name = testInfo.project.name.includes('mobile')
     ? '51-auto-map-mobile.png' : '51-auto-map.png';
   await page.screenshot({ path: `${DEMO_DIR}/${name}` });
@@ -31,4 +32,17 @@ test('auto: Stop auto stays on manual map', async ({ page }) => {
   await page.waitForTimeout(3000);
   await expect(page).toHaveURL(/\/map\?auto=0$/);
   await expect(page.locator('[data-module-node]')).toHaveCount(18);
+});
+
+test('avatar: edit in profile, live preview saves', async ({ page }, testInfo) => {
+  await loginAsStudent(page);
+  await page.goto('/profile');
+  await expect(page.getByRole('heading', { name: 'Edit your 3D avatar' }))
+    .toBeVisible();
+  await page.getByRole('button', { name: /Glasses/ }).click();
+  await page.getByRole('button', { name: 'Long hair' }).click();
+  await expect(page.getByText('Saved ✓')).toBeVisible();
+  const name = testInfo.project.name.includes('mobile')
+    ? '52-avatar-editor-mobile.png' : '52-avatar-editor.png';
+  await page.screenshot({ path: `${DEMO_DIR}/${name}` });
 });

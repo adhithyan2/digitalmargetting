@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import StudentAvatar from './StudentAvatar';
 
 // v3 Phase 6 reusable guided tutorial engine.
 // One instruction at a time, spotlight + tooltip on the element with
@@ -99,38 +100,58 @@ export default function TutorialOverlay({
           transition: 'all 200ms ease',
         }} />
       )}
-      <div className="tw-pointer-events-auto tw-bg-surface tw-border tw-border-solid tw-border-outlineVariant tw-rounded-2xl tw-shadow-xl tw-p-4"
-        style={{ position: 'fixed', bottom: 96, left: '50%',
-          transform: 'translateX(-50%)', width: 'min(92vw, 480px)',
+      <div data-avatar-tutorial=""
+        className="tw-pointer-events-auto tw-flex tw-items-end tw-gap-1"
+        style={{ position: 'fixed', bottom: 88, left: '50%',
+          transform: 'translateX(-50%)', width: 'min(94vw, 560px)',
           zIndex: 60 }}>
-        <p className="tw-text-xs tw-font-semibold tw-text-muted">
-          Step {stepIndex + 1} of {steps.length}
-        </p>
-        <p className="tw-font-semibold tw-mt-1" aria-live="polite">
-          {step.instruction}
-        </p>
-        {!rect && (
+        <span className="auto-avatar-bob tw-shrink-0 tw-block"
+          aria-hidden="true">
+          <StudentAvatar size={84} />
+        </span>
+        <div className="tw-relative tw-flex-1 tw-bg-surface tw-border tw-border-solid tw-border-outlineVariant tw-rounded-3xl tw-shadow-xl tw-p-4"
+          style={{ borderBottomLeftRadius: 6 }}>
+          <span aria-hidden="true" style={{
+            position: 'absolute', left: -10, bottom: 26, width: 18,
+            height: 18, background: 'inherit', transform: 'rotate(45deg)',
+            borderLeft: '1px solid var(--border, #E2E8F0)',
+            borderBottom: '1px solid var(--border, #E2E8F0)',
+          }} />
+          <p className="tw-text-xs tw-font-semibold tw-text-muted">
+            Your avatar guide · Step {stepIndex + 1} of {steps.length}
+          </p>
+          <p className="tw-font-semibold tw-mt-1" aria-live="polite">
+            {stepIndex === 0 ? 'Hi! I will teach you. ' : ''}
+            {step.instruction}
+          </p>
           <p className="tw-text-sm tw-text-muted tw-mt-1">
-            (That part of the workspace is not on screen right now —
-            you can skip and practise freely.)
+            {['You can do it — try it on the highlighted part!',
+              'Nice going, keep it up!',
+              'Almost there, one step at a time!'][stepIndex % 3]}
           </p>
-        )}
-        {message && (
-          <p className="tw-text-sm tw-mt-2" role="status">{message}</p>
-        )}
-        {showHint && step.hints?.length > 0 && (
-          <p className="tw-text-sm tw-mt-2 tw-bg-[#EEF2FF] tw-rounded-lg tw-p-2">
-            💡 {step.hints[0]}
-          </p>
-        )}
-        <div className="tw-flex tw-justify-between tw-mt-3">
-          <button type="button" onClick={onSkip}
-            className="tw-text-sm tw-font-semibold tw-text-muted tw-underline">
-            Skip Tutorial
-          </button>
-          <span className="tw-text-xs tw-text-muted">
-            Do the step on the real workspace to continue
-          </span>
+          {!rect && (
+            <p className="tw-text-sm tw-text-muted tw-mt-1">
+              (That part of the workspace is not on screen right now —
+              you can skip and practise freely.)
+            </p>
+          )}
+          {message && (
+            <p className="tw-text-sm tw-mt-2" role="status">{message}</p>
+          )}
+          {showHint && step.hints?.length > 0 && (
+            <p className="tw-text-sm tw-mt-2 tw-bg-[#EEF2FF] tw-rounded-lg tw-p-2">
+              Hint from me: {step.hints[0]}
+            </p>
+          )}
+          <div className="tw-flex tw-justify-between tw-mt-3">
+            <button type="button" onClick={onSkip}
+              className="tw-text-sm tw-font-semibold tw-text-muted tw-underline">
+              Skip Tutorial
+            </button>
+            <span className="tw-text-xs tw-text-muted">
+              Do the step on the real workspace to continue
+            </span>
+          </div>
         </div>
       </div>
     </div>, document.body,

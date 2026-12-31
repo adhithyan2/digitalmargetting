@@ -62,7 +62,7 @@ async function openKeywordPractice(page, request) {
     return { aid, topicId };
   });
   await page.goto(`/assignments/${ids.aid}/topics/${ids.topicId}`);
-  await page.getByRole('button', { name: /B\. Practice/ }).click();
+  await page.getByRole('button', { name: /A\. Practice Tutorial/ }).click();
   await expect(page.getByText('Keyword Research workspace')).toBeVisible();
 }
 
@@ -71,6 +71,7 @@ test('keyword practice: tutorial validates real actions to submit',
     await openKeywordPractice(page, request);
     await expect(page.getByText('Simulated data').first()).toBeVisible();
     await expect(page.getByText(/Step 1 of 7/)).toBeVisible();
+    await expect(page.locator('[data-avatar-tutorial]')).toBeVisible();
     await page.locator('[data-tutorial-id="keyword-search-input"]').click();
     await expect(page.getByText(/Step 2 of 7/)).toBeVisible();
     await page.locator('[data-tutorial-id="keyword-search-input"]')
@@ -95,7 +96,7 @@ test('keyword practice: tutorial validates real actions to submit',
     const submitBtn = page.getByRole('button', { name: /Submit .*mapping/ });
     await submitBtn.scrollIntoViewIfNeeded();
     await submitBtn.click();
-    await expect(page.getByRole('button', { name: /B. Practice Completed/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /A\. Practice Tutorial Completed/ })).toBeVisible();
     await expectNoHorizontalOverflow(page);
   });
 

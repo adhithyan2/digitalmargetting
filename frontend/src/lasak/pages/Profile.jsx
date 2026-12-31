@@ -4,6 +4,7 @@ import { BadgeChip, Chip, EmptyState, ErrorState, GlassCard, LoadingSkeleton, Da
 import { useLasakData } from '../hooks/useLasakData';
 import { getLeaderboard, getProfile, getProfileV3, saveProfileV3, uploadProfilePhoto } from '../services/lasakApi';
 import ProfileSections from '../components/ProfileSections';
+import StudentAvatar, { AvatarEditor } from '../components/StudentAvatar';
 import { LeaderboardOptInToggle } from './Community';
 import {
   AchievementHistory, BookmarksCard, StreakCalendar, WeakSkillRecommendations,
@@ -41,6 +42,7 @@ export default function Profile() {
         <DataSourceBadge simulated={data.simulated} fallbackReason={data.fallbackReason} />
       </div>
 
+      <div className="tw-mb-5"><AvatarEditor /></div>
       <div className="tw-grid tw-gap-4 sm:tw-grid-cols-3 tw-mb-4">
         <StatCard icon="bi-stars" label="Total XP" value={student.xp.toLocaleString()} />
         <StatCard icon="bi-check-circle" label="Modules completed" value={`${courseProgress.completedModules} / ${courseProgress.totalModules}`} />
