@@ -77,8 +77,8 @@ test('student: journey card Continue opens the assignment map', async ({ page })
     .toHaveAttribute('aria-current', 'page');
 
   // Phase 4 adventure map: topic level nodes link into the topic.
-  await expect(page.locator('.journey-node')).toHaveCount(63);
-  await expect(page.locator('a[data-journey-node]').first()).toBeVisible();
+  await expect(page.locator('[data-module-node]')).toHaveCount(18);
+  await expect(page.locator('[data-current="true"]')).toBeVisible();
   await expectNoHorizontalOverflow(page);
 });
 

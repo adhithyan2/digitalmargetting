@@ -9,8 +9,8 @@ const DEMO_DIR = process.env.DEMO_DIR
 test('tutor help: cited reply + guardrail', async ({ page }, testInfo) => {
   await loginAsStudent(page);
   await page.getByRole('link', { name: /^Continue / }).first().click();
-  await page.locator('[data-current="true"]')
-    .getByRole('link', { name: /^Continue: Level/ }).click();
+  await page.locator('[data-current="true"]').click();
+  await page.getByRole('link', { name: /Continue lesson|Open topic|Revisit/ }).first().click();
   await expect(page).toHaveURL(/\/assignments\/\d+\/topics\/\d+$/);
   await page.getByRole('button', { name: /Ask AI Tutor/ }).click();
   const dialog = page.getByRole('dialog');

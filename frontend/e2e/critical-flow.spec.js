@@ -58,9 +58,8 @@ test('student: assignments journey, map, topic, practice, profile', async ({ pag
   await expectNoHorizontalOverflow(page);
 
   // Phase 4/5: first available level node opens the topic player stepper.
-  const nodeLink = page.locator('a[data-journey-node]').first();
-  await expect(nodeLink).toBeVisible();
-  await nodeLink.click();
+  await page.locator('[data-current="true"]').click();
+  await page.getByRole('link', { name: /Continue lesson|Open topic|Revisit/ }).first().click();
   await expect(page).toHaveURL(/\/assignments\/\d+\/topics\/\d+/);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.getByRole('button', { name: /A\. Learn/ })).toBeVisible();

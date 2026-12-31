@@ -63,7 +63,8 @@ test('student: topic player flags missing video honestly', async ({ page }) => {
   await loginAsStudent(page);
   await page.getByRole('link', { name: /^Continue / }).first().click();
   await expect(page).toHaveURL(/\/assignments\/\d+\/map$/);
-  await page.locator('a[data-journey-node]').first().click();
+  await page.locator('[data-current="true"]').click();
+  await page.getByRole('link', { name: /Continue lesson|Open topic|Revisit/ }).first().click();
   await expect(page).toHaveURL(/\/assignments\/\d+\/topics\/\d+/);
   // No real videos yet: player must flag missing material, not invent one.
   await expect(page.getByText(/video/i).first()).toBeVisible();

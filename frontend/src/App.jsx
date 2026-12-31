@@ -21,6 +21,7 @@ const LasakMap = lazy(() => import('./lasak/pages/Map'));
 const LasakAssignmentMap = lazy(() => import('./lasak/pages/Map').then((m) => ({ default: m.AssignmentMap })));
 const LasakRewardsBalance = lazy(() => import('./lasak/pages/RewardsBalance'));
 const LasakTopicPlayer = lazy(() => import('./lasak/pages/TopicPlayer'));
+const LasakModuleTopics = lazy(() => import('./lasak/pages/ModuleTopics'));
 const LasakSimulationShell = lazy(() => import('./lasak/pages/SimulationShell'));
 const LasakSearch = lazy(() => import('./lasak/pages/Search'));
 const LasakProfile = lazy(() => import('./lasak/pages/Profile'));
@@ -154,6 +155,7 @@ function App() {
           <Route path="/challenge/:activityId" element={<ProtectedRoute><LasakActivityPage kind="challenge" /></ProtectedRoute>} />
           <Route path="/assignments" element={<ProtectedRoute><LasakAssignments /></ProtectedRoute>} />
           <Route path="/assignments/:assignmentId/map" element={<ProtectedRoute><LasakAssignmentMap /></ProtectedRoute>} />
+          <Route path="/assignments/:assignmentId/modules/:moduleId" element={<ProtectedRoute><LasakModuleTopics /></ProtectedRoute>} />
           <Route path="/sim/:topicId/:attemptId" element={<ProtectedRoute><LasakSimulationShell /></ProtectedRoute>} />
           <Route path="/assignments/:assignmentId/topics/:topicId" element={<ProtectedRoute><LasakTopicPlayer /></ProtectedRoute>} />
           <Route path="/assignments/:assignmentId" element={<ProtectedRoute><LasakAssignmentDetail /></ProtectedRoute>} />

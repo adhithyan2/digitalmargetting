@@ -389,7 +389,9 @@ def assignment_payload(student, assignment, course=None):
         'source': assignment.source,
         'target': ('batch' if assignment.batch_id else 'student'),
         'progress': {'completedTopics': completed,
-                     'totalTopics': len(topics)},
+                     'totalTopics': len(topics),
+                     'percent': (round(completed * 100 / len(topics))
+                                 if topics else 0)},
         'currentTopic': ({'id': current.id, 'title': current.title,
                           'state': states[current.id].state}
                          if current else None),
@@ -423,6 +425,7 @@ def map_payload(student, assignment):
                     'title': topic.title,
                     'state': st.state if st else 'locked',
                     'xpReward': topic.xp_reward,
+                    'estimatedMinutes': topic.estimated_minutes,
                     'stars': p.stars if p else 0,
                     'bestScore': (st.best_score if st else None),
                     'passingScore': topic.passing_score,
@@ -434,11 +437,57 @@ def map_payload(student, assignment):
                 })
             modules.append({'id': module.id, 'number': module.number,
                             'code': module.code, 'title': module.title,
+                            'subtitle': module.subtitle,
+                            'description': module.description,
                             'topics': topics})
         phases.append({'id': phase.id, 'title': phase.title,
                        'modules': modules})
+    # Module-level world-map aggregation (owner video reference):
+    # automated from topic states — completed = every topic completed,
+    # current = first incomplete module with an unlocked topic, locked
+    # = every topic locked, otherwise available (demo all-unlocked
+    # stays navigable but honestly labelled). Stars from average best
+    # score of completed topics.
+    flat_modules = [m for ph in phases for m in ph['modules']]
+    current_module_id = None
+    for index, module in enumerate(flat_modules):
+        topics = module['topics']
+        done = [t for t in topics if t['state'] == 'completed']
+        module['completedTopics'] = len(done)
+        module['totalTopics'] = len(topics)
+        module['xpReward'] = sum(t['xpReward'] for t in topics)
+        module['estimatedMinutes'] = sum(
+            t['estimatedMinutes'] or 0 for t in topics)
+        scores = [t['bestScore'] for t in done
+                  if t['bestScore'] is not None]
+        avg = sum(scores) / len(scores) if scores else None
+        module['averageScore'] = (round(avg, 1) if avg is not None
+                                  else None)
+        module['stars'] = (3 if avg is not None and avg >= 90 else
+                           2 if avg is not None and avg >= 80 else
+                           1 if done else 0)
+        if topics and len(done) == len(topics):
+            module['state'] = 'completed'
+        elif topics and all(t['state'] == 'locked' for t in topics):
+            module['state'] = 'locked'
+        elif current_module_id is None:
+            module['state'] = 'current'
+            current_module_id = module['id']
+        else:
+            module['state'] = 'available'
+        previous = flat_modules[index - 1] if index else None
+        module['lockedRequirement'] = (
+            f'Complete Module {previous["code"]} — '
+            f'{previous["title"]} first' if previous else
+            'Complete the previous module first')
+        current_topic = next(
+            (t for t in topics if t['state'] not in
+             ('locked', 'completed')), None)
+        module['currentTopicId'] = (current_topic['id']
+                                    if current_topic else None)
     payload = assignment_payload(student, assignment, course)
     payload['phases'] = phases
+    payload['currentModuleId'] = current_module_id
     payload['rewards'] = {'balance': reward_balance(student.id),
                           'unit': 'points'}
     payload['xp'] = xp_total(student.id)  # separate from rewards

@@ -89,3 +89,72 @@ def test_map_payload_levels_rewards_locked_requirement(
     assert assignment['rewards'] == {'balance': 0, 'unit': 'points'}
     assert assignment['xp'] == 0
     assert assignment['currentTopic']['id'] == topics[0]['id']
+
+
+def _map_modules(client, token):
+    r = client.get('/api/lasak/journey/assignments',
+                   headers=auth_header(token))
+    aid = r.get_json()['effectiveAssignmentId']
+    r = client.get(f'/api/lasak/journey/assignments/{aid}/map',
+                   headers=auth_header(token))
+    assert r.status_code == 200
+    assignment = r.get_json()['assignment']
+    modules = [m for ph in assignment['phases'] for m in ph['modules']]
+    return assignment, modules
+
+
+def test_module_map_aggregation_current_locked(app, client,
+                                               phase4_seeded):
+    _sid, token = make_student(app)
+    assignment, modules = _map_modules(client, token)
+    assert len(modules) == 18
+    assert modules[0]['state'] == 'current'
+    assert assignment['currentModuleId'] == modules[0]['id']
+    assert all(m['state'] == 'locked' for m in modules[1:])
+    assert 'Module 01' in modules[1]['lockedRequirement']
+    assert modules[0]['completedTopics'] == 0
+    assert modules[0]['totalTopics'] == len(modules[0]['topics']) > 0
+    assert modules[0]['xpReward'] > 0
+    assert modules[0]['estimatedMinutes'] > 0
+
+
+def test_module_map_automates_completion_and_unlock(
+        app, client, phase4_seeded):
+    sid, token = make_student(app)
+    _a, modules = _map_modules(client, token)
+    from lasak_journey_models import LasakTopicJourneyState
+    from models import db
+    with app.app_context():
+        for topic in modules[0]['topics']:
+            row = LasakTopicJourneyState.query.filter_by(
+                student_id=sid, topic_id=topic['id']).first()
+            row.state = 'completed'
+            row.best_score = 92
+        db.session.commit()
+    assignment, modules = _map_modules(client, token)
+    assert modules[0]['state'] == 'completed'
+    assert modules[0]['stars'] == 3
+    assert modules[0]['completedTopics'] == modules[0]['totalTopics']
+    assert modules[1]['state'] == 'current'
+    assert assignment['currentModuleId'] == modules[1]['id']
+
+
+def test_module_map_demo_available_not_locked(app, client,
+                                              phase4_seeded, monkeypatch):
+    monkeypatch.setenv('LASAK_DEMO_ACCOUNTS', 'true')
+    from models import Student, db
+    from routes.auth import generate_token
+    with app.app_context():
+        demo = Student.query.filter_by(
+            email='demo.student@lasak.edu').first()
+        if demo is None:
+            demo = Student(name='Demo Student',
+                           email='demo.student@lasak.edu',
+                           role='student')
+            demo.set_password('demo-test-password')
+            db.session.add(demo)
+            db.session.commit()
+        token = generate_token(demo.id, 'student')
+    _a, modules = _map_modules(client, token)
+    assert modules[0]['state'] in ('current', 'completed')
+    assert not any(m['state'] == 'locked' for m in modules)

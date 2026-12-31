@@ -55,7 +55,7 @@ export default function TopicPlayer() {
           ? 'This topic is locked' : 'Could not load this topic'}
           message={error.message} onRetry={load} />
         <p className="tw-mt-4 tw-text-center">
-          <Link to={`/assignments/${assignmentId}/map`}
+          <Link to={`/assignments/${assignmentId}/map?focus=current`}
             className="tw-text-primary tw-font-semibold">
             ← Back to journey map
           </Link>
@@ -94,7 +94,7 @@ export default function TopicPlayer() {
 
   return (
     <AppShell>
-      <Link to={`/assignments/${assignmentId}/map`}
+      <Link to={`/assignments/${assignmentId}/map?focus=current`}
         className="tw-text-primary tw-font-semibold tw-text-sm">
         ← Journey map
       </Link>

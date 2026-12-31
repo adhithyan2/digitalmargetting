@@ -10,8 +10,8 @@ async function openPlayer(page) {
   await loginAsStudent(page);
   await page.getByRole('link', { name: /^Continue / }).first().click();
   await expect(page).toHaveURL(/\/assignments\/\d+\/map$/);
-  await page.locator('[data-current="true"]')
-    .getByRole('link', { name: /^Continue: Level/ }).click();
+  await page.locator('[data-current="true"]').click();
+  await page.getByRole('link', { name: /Continue lesson|Open topic|Revisit/ }).first().click();
   await expect(page).toHaveURL(/\/assignments\/\d+\/topics\/\d+$/);
 }
 

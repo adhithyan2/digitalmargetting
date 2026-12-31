@@ -246,6 +246,7 @@ function normalizeAchievementHistory(list) {
       at: raw.at ?? raw.createdAt ?? raw.date ?? null,
       when: formatWhen(raw.at ?? raw.createdAt ?? raw.date),
       xp: asNumber(raw.xp),
+      currentModuleId: raw.currentModuleId ?? null,
     };
   });
 }
@@ -3696,6 +3697,7 @@ export async function getJourneyAssignmentMap(assignmentId) {
         unit: raw.rewards?.unit || 'points',
       },
       xp: asNumber(raw.xp),
+      currentModuleId: raw.currentModuleId ?? null,
       phases: asArray(raw.phases).map((phase, phaseIndex) => ({
         id: phase?.id ?? `phase-${phaseIndex + 1}`,
         order: phaseIndex + 1,
@@ -3707,12 +3709,24 @@ export async function getJourneyAssignmentMap(assignmentId) {
             || (module?.number != null
               ? String(module.number).padStart(2, '0') : ''),
           title: module?.title || '',
+          subtitle: module?.subtitle ?? null,
+          description: module?.description ?? null,
+          state: module?.state || 'locked',
+          stars: asNumber(module?.stars),
+          completedTopics: asNumber(module?.completedTopics),
+          totalTopics: asNumber(module?.totalTopics),
+          xpReward: asNumber(module?.xpReward),
+          estimatedMinutes: asNumber(module?.estimatedMinutes),
+          averageScore: module?.averageScore ?? null,
+          lockedRequirement: module?.lockedRequirement || null,
+          currentTopicId: module?.currentTopicId ?? null,
           topics: asArray(module?.topics).map((topic) => ({
             id: topic?.id,
             slug: topic?.slug ?? null,
             title: topic?.title || '',
             state: topic?.state || 'locked',
             xpReward: asNumber(topic?.xpReward),
+            estimatedMinutes: asNumber(topic?.estimatedMinutes),
             stars: asNumber(topic?.stars),
             bestScore: topic?.bestScore ?? null,
             passingScore: topic?.passingScore ?? null,

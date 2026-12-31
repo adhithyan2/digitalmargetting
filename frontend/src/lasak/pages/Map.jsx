@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import AppShell from '../components/AppShell';
 import { PhaseCard, TopicPanel } from '../components/mapComponents';
-import JourneyMap from '../components/JourneyMap';
+import ModuleWorldMap from '../components/ModuleWorldMap';
 import {
   Button, Chip, DataSourceBadge, EmptyState, ErrorState, GlassCard,
   LoadingSkeleton, ProgressBar,
@@ -72,10 +72,18 @@ export default function Map() {
 // GET /api/lasak/journey/assignments/<id>/map.
 export function AssignmentMap() {
   const { assignmentId } = useParams();
+  const navigate = useNavigate();
   const { status, data, error, retry } = useLasakData(
     () => getJourneyAssignmentMap(assignmentId),
     [assignmentId],
   );
+  // Automation: refetch on focus/return so a passed topic updates
+  // module completion, stars and the current module without refresh.
+  useEffect(() => {
+    const onFocus = () => retry();
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, [retry]);
   if (status === 'loading') {
     return (
       <AppShell>
@@ -116,8 +124,8 @@ export function AssignmentMap() {
           <p className="tw-text-xs tw-font-bold tw-tracking-wide tw-text-primary tw-uppercase">Assignment journey</p>
           <h1 className="tw-font-display tw-text-3xl sm:tw-text-4xl tw-font-bold tw-text-ink tw-mt-1">{assignment.title}</h1>
           <p className="tw-text-muted tw-mt-1">
-            Follow the path through four phases and 63 topic levels.
-            Complete a topic to unlock the next.
+            Follow the winding path through 18 modules. Complete a module
+            to unlock the next — the map updates automatically.
           </p>
         </div>
       </div>
@@ -140,8 +148,9 @@ export function AssignmentMap() {
           <Chip icon="bi-coin">{assignment.rewards?.balance ?? 0} reward points</Chip>
         </div>
       </GlassCard>
-      <JourneyMap phases={assignment.phases} assignmentId={assignment.id}
-        currentTopicId={currentTopic?.id} />
+      <ModuleWorldMap phases={assignment.phases} assignmentId={assignment.id}
+        onSelectModule={(module) => navigate(
+          `/assignments/${assignment.id}/modules/${module.id}`)} />
     </AppShell>
   );
 }

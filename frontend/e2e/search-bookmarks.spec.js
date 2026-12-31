@@ -58,7 +58,7 @@ test('student: assignment map nodes and profile widgets', async ({ page }) => {
   await page.goto('/assignments');
   await page.getByRole('link', { name: /^Continue / }).first().click();
   await expect(page).toHaveURL(/\/assignments\/\d+\/map$/);
-  await expect(page.locator('.journey-node')).toHaveCount(63);
+  await expect(page.locator('[data-module-node]')).toHaveCount(18);
   await expectNoHorizontalOverflow(page);
 
   await page.goto('/profile');
