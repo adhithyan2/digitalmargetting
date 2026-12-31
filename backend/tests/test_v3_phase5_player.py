@@ -70,7 +70,8 @@ def test_player_blocks_gating_and_resume(app, client, phase5_seeded):
     assert payload['topic']['contentStatus'] == 'draft'
     assert 'Student Learning Guide' in payload['topic']['sourceReference']
     assert 'video' in payload['learn']['missingMaterial']
-    assert payload['sections']['practice']['status'] == 'locked'
+    # Learn removed from student flow: Practice opens directly.
+    assert payload['sections']['practice']['status'] == 'open'
     assert payload['sections']['simulate']['status'] == 'locked'
     assert payload['learn']['position'] == 0
 

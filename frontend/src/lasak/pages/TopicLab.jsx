@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import AppShell from '../components/AppShell';
 import PracticeBrandCard from '../components/PracticeBrandCard';
 import {
@@ -604,6 +604,11 @@ function LivePreviewPanel({ preview, loading }) {
 
 export default function TopicLab() {
   const { slug } = useParams();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const auto = searchParams.get('auto') === '1';
+  const autoAssignmentId = searchParams.get('assignmentId');
+  const autoTopicId = searchParams.get('topicId');
   const [state, setState] = useState({ status: 'loading', lab: null, error: null });
   const [inputs, setInputs] = useState({});
   const [preview, setPreview] = useState(null);
@@ -684,6 +689,14 @@ export default function TopicLab() {
           attempts: [res.attempt, ...(prev.lab.attempts || [])].slice(0, 10),
         } : prev.lab,
       }));
+      if (auto && autoAssignmentId && autoTopicId) {
+        // Automated journey: practice attempt recorded on the
+        // server -> back to the topic, which auto-opens the
+        // assignment simulator. Brief pause so the score shows.
+        setTimeout(() => navigate(
+          `/assignments/${autoAssignmentId}/topics/${autoTopicId}?auto=1`,
+        ), 1500);
+      }
       setNotice({
         tone: res.attempt.passed ? 'success' : 'info',
         message: res.xpAwarded > 0

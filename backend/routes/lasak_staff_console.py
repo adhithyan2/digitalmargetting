@@ -114,9 +114,9 @@ def gate(topic, cfg):
             data['simType'] = cfg.sim_type
         if cfg.tutorial_targets:
             data['tutorialTargets'] = cfg.tutorial_targets
-    blocks, _missing = learn_blocks(topic)
-    if not blocks or not data['learn']:
-        missing.append('learn content')
+    # Learn lessons removed from student flow (owner 2026-12-31);
+    # learn config/content kept for tutor/staff but never blocks
+    # publishing.
     labs = LasakTopicLab.query.filter_by(topic_id=topic.id).count()
     if not data['practice'] or (not labs
                                 and not is_keyword_topic(topic)):

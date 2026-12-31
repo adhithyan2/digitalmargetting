@@ -107,9 +107,7 @@ def _require_practice_open(student, topic):
     if state is None or state.state == 'locked':
         raise JourneyError('Topic is locked; complete the previous '
                            'topic first', 403)
-    if state.state in ('available', 'learning'):
-        raise JourneyError('Finish Learn first to open Practice', 403)
-    return state
+    return state  # Practice opens directly (no Learn gate)
 
 
 def _draft_row(student, topic):
@@ -263,7 +261,7 @@ def submit_mapping(student, topic, payload=None):
     # Practice completes on server-verified required actions, whether
     # or not the tutorial was skipped. Unlimited retries: re-submit
     # after practice_done is idempotent.
-    if state.state == 'learn_done':
+    if state.state in ('available', 'learning', 'learn_done'):
         state = transition(student, topic, 'complete_practice')
     return {'status': row.status, 'attempts': row.attempts,
             'feedback': fb, 'requiredComplete': True,

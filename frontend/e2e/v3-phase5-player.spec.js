@@ -1,48 +1,38 @@
 import { test, expect } from './fixtures.js';
 import { expectNoHorizontalOverflow, loginAsStudent } from './helpers.js';
 
-// v3 Phase 5: map -> topic player, A Learn / B Practice / C Simulate
-// stepper with server gating, Prev/Next blocks, resume position.
+// Automated journey: map -> topic player, A Practice Tutorial /
+// B Assignment Simulator only (Learn lessons removed).
 const DEMO_DIR = process.env.DEMO_DIR
   || `${process.env.HOME}/workspace/lasak-edu/demo`;
 
 async function openPlayer(page) {
   await loginAsStudent(page);
-  await page.getByRole('link', { name: /^Continue / }).first().click();
-  await expect(page).toHaveURL(/\/assignments\/\d+\/map$/);
+  const href = await page.getByRole('link', { name: /^Continue / })
+    .first().getAttribute('href');
+  await page.goto(href.replace('auto=1', 'auto=0'));
+  await expect(page).toHaveURL(/\/assignments\/\d+\/map\?auto=0$/);
   await page.locator('[data-current="true"]').click();
-  await page.getByRole('link', { name: /Continue lesson|Open topic|Revisit/ }).first().click();
+  await page.getByRole('link', { name: /Start lesson|Continue lesson|Open topic|Revisit/ }).first().click();
   await expect(page).toHaveURL(/\/assignments\/\d+\/topics\/\d+$/);
 }
 
-test('player: stepper, gated sections, learn blocks prev/next', async ({ page }) => {
+test('player: practice/simulator stepper, no Learn lessons', async ({ page }) => {
   await openPlayer(page);
-  await expect(page.getByRole('button', { name: /A\. Learn/ })).toBeVisible();
-  const practice = page.getByRole('button', { name: /B\. Practice/ });
-  const simulate = page.getByRole('button', { name: /C\. Simulate/ });
-  // Fresh student: Practice/Simulate locked until Learn/Practice done.
-  // (Shared e2e student may already have progressed; then they are open.)
-  await expect(page.getByText(/Block \d+ of \d+/)).toBeVisible();
-  await expect(page.getByText(/Draft content/)).toBeVisible();
-  await expect(page.getByText(/Source: Student Learning Guide/)).toBeVisible();
-  if (await practice.isDisabled()) {
-    await expect(simulate).toBeDisabled();
-  }
-  const before = await page.getByText(/Block \d+ of \d+/).textContent();
-  const next = page.getByRole('button', { name: /Next/ });
-  if (await next.isVisible().catch(() => false)) {
-    await next.click();
-    await expect(page.getByText(/Block \d+ of \d+/))
-      .not.toHaveText(before || '');
-    await page.getByRole('button', { name: /Previous/ }).click();
-    await expect(page.getByText(before || '')).toBeVisible();
-  }
+  await expect(page.getByRole('button', { name: /A\. Practice Tutorial/ }))
+    .toBeVisible();
+  await expect(page.getByRole('button', { name: /B\. Assignment Simulator/ }))
+    .toBeVisible();
+  await expect(page.getByRole('button', { name: /Learn/ })).toHaveCount(0);
+  await expect(page.getByText(/Practice workspace|Guided practice tutorial/)
+    .first()).toBeVisible();
   await expectNoHorizontalOverflow(page);
 });
 
 test('player: screenshot', async ({ page }, testInfo) => {
   await openPlayer(page);
-  await expect(page.getByText(/Block \d+ of \d+/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /A\. Practice Tutorial/ }))
+    .toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 0));
   const name = testInfo.project.name.includes('mobile')
     ? '40-phase5-player-mobile.png' : '39-phase5-player.png';

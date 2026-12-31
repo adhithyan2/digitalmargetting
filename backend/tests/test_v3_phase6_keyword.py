@@ -85,12 +85,13 @@ def test_config_tutorial_steps_and_gating(app, client, phase6_seeded):
     assert client.get(base).status_code == 401
 
 
-def test_locked_and_learn_incomplete_blocked(app, client,
+def test_locked_blocked_practice_opens_without_learn(app, client,
                                              phase6_seeded):
     _, h, _, _, _, base = setup_student(app, client, state='locked')
     assert client.get(base, headers=h).status_code == 403
+    # No Learn gate: practice opens from available/learning too.
     _, h2, _, _, _, base2 = setup_student(app, client, state='learning')
-    assert client.get(base2, headers=h2).status_code == 403
+    assert client.get(base2, headers=h2).status_code == 200
 
 
 def test_search_simulated_no_intent_leak(app, client, phase6_seeded):

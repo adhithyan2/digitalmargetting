@@ -104,7 +104,7 @@ def test_assignments_default_idempotent_and_map_states(
     t1 = phases[0]['modules'][0]['topics'][1]
     assert t0['state'] == 'available'
     assert t1['state'] == 'locked'
-    assert t0['sections'] == ['learn', 'practice', 'simulate']
+    assert t0['sections'] == ['practice', 'simulate']
 
 
 def test_cross_student_and_auth_permissions(app, client, journey_seeded):

@@ -22,7 +22,10 @@ from models import Student, db
 TRANSITIONS = {
     'start_learn': ({'available', 'learning'}, 'learning'),
     'complete_learn': ({'learning', 'available'}, 'learn_done'),
-    'complete_practice': ({'learn_done'}, 'practice_done'),
+    # Owner change 2026-12-31: Learn lessons removed from student
+    # flow; Practice opens directly from available.
+    'complete_practice': ({'available', 'learning', 'learn_done'},
+                          'practice_done'),
     'start_simulate': ({'practice_done', 'failed', 'simulating'},
                        'simulating'),
     'submit': ({'simulating'}, 'submitted'),
@@ -433,7 +436,7 @@ def map_payload(student, assignment):
                         f'Complete “{previous_title[topic.id]}” first'
                         if previous_title.get(topic.id) else
                         'Complete the previous topic first'),
-                    'sections': ['learn', 'practice', 'simulate'],
+                    'sections': ['practice', 'simulate'],
                 })
             modules.append({'id': module.id, 'number': module.number,
                             'code': module.code, 'title': module.title,

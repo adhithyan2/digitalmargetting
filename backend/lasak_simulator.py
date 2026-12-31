@@ -90,7 +90,7 @@ def _require_sim_open(student, topic):
         raise JourneyError('Topic is locked; complete the previous '
                            'topic first', 403)
     if state.state in ('available', 'learning', 'learn_done'):
-        raise JourneyError('Finish Learn and Practice first to open '
+        raise JourneyError('Finish Practice first to open '
                            'Simulate', 403)
     return entry, state
 

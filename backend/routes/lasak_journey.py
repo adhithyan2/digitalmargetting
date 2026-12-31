@@ -103,7 +103,7 @@ def journey_topic_state(topic_id):
                     'submission': ({'type': row.submission_type,
                                     'id': row.submission_id}
                                    if row.submission_id else None),
-                    'sections': ['learn', 'practice', 'simulate']})
+                    'sections': ['practice', 'simulate']})
 
 
 @lasak_journey_bp.route('/journey/topics/<int:topic_id>/transition',

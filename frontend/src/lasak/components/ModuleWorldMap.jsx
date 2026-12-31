@@ -58,9 +58,15 @@ function StarsRow({ stars, locked }) {
   );
 }
 
-export default function ModuleWorldMap({ phases = [], assignmentId, onSelectModule }) {
+export default function ModuleWorldMap({
+  phases = [], assignmentId, onSelectModule,
+  auto = false, onAutoArrive, onStopAuto,
+}) {
   const rootRef = useRef(null);
+  const pathRef = useRef(null);
+  const arrivedRef = useRef(false);
   const [width, setWidth] = useState(0);
+  const [marker, setMarker] = useState(null);
 
   const { orderedModules, phaseStarts, currentId } = useMemo(() => {
     const list = (Array.isArray(phases) ? phases : []).filter(
@@ -102,6 +108,87 @@ export default function ModuleWorldMap({ phases = [], assignmentId, onSelectModu
       }
     } catch { /* ignore */ }
   }, [currentId, width > 0]);
+
+  // Automated journey (owner): marker travels the S-curve from the
+  // previous node (or START) to the current level over ~2s, camera
+  // follows, then practice opens automatically. Reduced motion skips
+  // the travel but still auto-opens. Stop auto cancels.
+  useEffect(() => {
+    if (!auto || !width || !orderedModules.length || arrivedRef.current) {
+      return undefined;
+    }
+    const seq = orderedModules.findIndex((m) => m.state === 'current');
+    if (seq < 0) return undefined;
+    const current = orderedModules[seq];
+    const arrive = () => {
+      if (arrivedRef.current) return;
+      arrivedRef.current = true;
+      onAutoArrive?.(current);
+    };
+    const reduced = window.matchMedia?.(
+      '(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      const timer = setTimeout(arrive, 300);
+      return () => clearTimeout(timer);
+    }
+    const mobileNow = width < 640;
+    const pattern = mobileNow ? X_PATTERN_MOBILE : X_PATTERN;
+    const spacing = mobileNow ? 175 : SPACING;
+    const heightNow = TOP_PAD
+      + (orderedModules.length - 1) * spacing + BOTTOM_PAD;
+    const pt = (i) => ({
+      x: (pattern[i % pattern.length] / 100) * width,
+      y: TOP_PAD + (orderedModules.length - 1 - i) * spacing,
+    });
+    const fromPt = seq > 0 ? pt(seq - 1)
+      : { x: 0.55 * width, y: heightNow - 42 };
+    const toPt = pt(seq);
+    let raf = 0;
+    let startTs = null;
+    const DURATION = 2000;
+    const tick = (ts) => {
+      if (startTs === null) startTs = ts;
+      const raw = Math.min(1, (ts - startTs) / DURATION);
+      const eased = raw < 0.5 ? 2 * raw * raw
+        : 1 - ((-2 * raw + 2) ** 2) / 2;
+      let pos = {
+        x: fromPt.x + (toPt.x - fromPt.x) * eased,
+        y: fromPt.y + (toPt.y - fromPt.y) * eased,
+      };
+      const path = pathRef.current;
+      if (path?.getTotalLength) {
+        try {
+          const total = path.getTotalLength();
+          const nearest = (target) => {
+            let best = 0; let bestDist = Infinity;
+            for (let s = 0; s <= 400; s += 1) {
+              const len = (s / 400) * total;
+              const q = path.getPointAtLength(len);
+              const d = (q.x - target.x) ** 2 + (q.y - target.y) ** 2;
+              if (d < bestDist) { bestDist = d; best = len; }
+            }
+            return best;
+          };
+          const len = nearest(fromPt)
+            + (nearest(toPt) - nearest(fromPt)) * eased;
+          pos = path.getPointAtLength(len);
+        } catch { /* linear fallback above */ }
+      }
+      setMarker(pos);
+      const root = rootRef.current;
+      if (root) {
+        const pageY = root.getBoundingClientRect().top
+          + window.scrollY + pos.y;
+        window.scrollTo({ top: pageY - window.innerHeight / 2,
+          behavior: 'auto' });
+      }
+      if (raw < 1) { raf = requestAnimationFrame(tick); }
+      else { setTimeout(arrive, 250); }
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auto, width, orderedModules.length]);
 
   const handleKeyDown = (event) => {
     if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
@@ -153,7 +240,7 @@ export default function ModuleWorldMap({ phases = [], assignmentId, onSelectModu
         <svg aria-hidden="true" width={width} height={height}
           viewBox={`0 0 ${width} ${height}`}
           className="tw-pointer-events-none tw-absolute tw-inset-0">
-          <path data-map-path="" d={pathD} fill="none" stroke="#E2E8F0"
+          <path ref={pathRef} data-map-path="" d={pathD} fill="none" stroke="#E2E8F0"
             strokeWidth="4" strokeLinecap="round" />
         </svg>
       )}
@@ -247,6 +334,32 @@ export default function ModuleWorldMap({ phases = [], assignmentId, onSelectModu
           );
         })}
       </ol>
+
+      {auto && marker && (
+        <span data-auto-marker="" aria-hidden="true"
+          className="tw-absolute tw-z-20 tw-grid tw-place-items-center tw-w-11 tw-h-11 tw-rounded-full tw-text-white tw-shadow-lg"
+          style={{
+            left: `${marker.x}px`, top: `${marker.y}px`,
+            transform: 'translate(-50%, -50%)',
+            background: '#4F46E5', fontSize: '20px',
+          }}>
+          <i className="bi bi-person-standing" />
+        </span>
+      )}
+      {auto && (
+        <div className="tw-fixed tw-bottom-24 tw-right-4 tw-z-50 lg:tw-bottom-6"
+          role="status" aria-live="polite">
+          <span className="tw-sr-only">
+            Travelling to your current level, practice opens automatically.
+          </span>
+          <button type="button" data-stop-auto=""
+            onClick={() => { arrivedRef.current = true; onStopAuto?.(); }}
+            className="tw-rounded-full tw-bg-[#0F172A] tw-text-white tw-font-semibold tw-px-4 tw-py-2.5 tw-shadow-lg">
+            <i className="bi bi-stop-circle tw-mr-1" aria-hidden="true" />
+            Stop auto
+          </button>
+        </div>
+      )}
     </div>
   );
 }

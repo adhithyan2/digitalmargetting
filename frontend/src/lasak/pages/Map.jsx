@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import AppShell from '../components/AppShell';
 import { PhaseCard, TopicPanel } from '../components/mapComponents';
 import ModuleWorldMap from '../components/ModuleWorldMap';
@@ -73,6 +73,8 @@ export default function Map() {
 export function AssignmentMap() {
   const { assignmentId } = useParams();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const auto = searchParams.get('auto') === '1';
   const { status, data, error, retry } = useLasakData(
     () => getJourneyAssignmentMap(assignmentId),
     [assignmentId],
@@ -111,6 +113,16 @@ export function AssignmentMap() {
     <AppShell>
       <h1 className="tw-sr-only">{assignment.title} — world map</h1>
       <ModuleWorldMap phases={assignment.phases} assignmentId={assignment.id}
+        auto={auto}
+        onStopAuto={() => setSearchParams({ auto: '0' }, { replace: true })}
+        onAutoArrive={(module) => {
+          if (module.currentTopicId) {
+            navigate(`/assignments/${assignment.id}/topics/`
+              + `${module.currentTopicId}?auto=1`);
+          } else {
+            setSearchParams({ auto: '0' }, { replace: true });
+          }
+        }}
         onSelectModule={(module) => navigate(
           `/assignments/${assignment.id}/modules/${module.id}`)} />
     </AppShell>

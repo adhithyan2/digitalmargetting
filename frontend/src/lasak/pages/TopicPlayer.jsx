@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import AppShell from '../components/AppShell';
 import KeywordPractice from '../components/KeywordPractice';
 import TutorHelp from '../components/TutorHelp';
@@ -7,17 +7,15 @@ import {
   Button, Chip, ErrorState, GlassCard, LoadingSkeleton,
 } from '../components/primitives';
 import {
-  completeLearn, completePractice, getTopicPlayer, saveLearnPosition,
-  startSimAttempt,
+  completePractice, getTopicPlayer, startSimAttempt,
 } from '../services/lasakApi';
 
-// v3 Phase 5 topic player: compulsory A. Learn -> B. Practice ->
-// C. Simulate stepper. Gating and progress are server-owned; Learn
-// position resumes from the server after logout/device change.
+// Automated journey (owner 2026-12-31): Learn lessons removed from
+// the student flow. A. Practice Tutorial -> B. Assignment Simulator,
+// auto-opening in auto mode; gating stays server-owned.
 const SECTIONS = [
-  { key: 'learn', letter: 'A', label: 'Learn', icon: 'bi-book' },
-  { key: 'practice', letter: 'B', label: 'Practice', icon: 'bi-tools' },
-  { key: 'simulate', letter: 'C', label: 'Simulate', icon: 'bi-rocket-takeoff' },
+  { key: 'practice', letter: 'A', label: 'Practice Tutorial', icon: 'bi-tools' },
+  { key: 'simulate', letter: 'B', label: 'Assignment Simulator', icon: 'bi-rocket-takeoff' },
 ];
 
 export default function TopicPlayer() {
@@ -25,8 +23,10 @@ export default function TopicPlayer() {
   const navigate = useNavigate();
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
-  const [section, setSection] = useState('learn');
-  const [position, setPosition] = useState(0);
+  const [section, setSection] = useState('practice');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const auto = searchParams.get('auto') === '1';
+  const autoActedRef = useRef(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
 
@@ -35,18 +35,54 @@ export default function TopicPlayer() {
     try {
       const payload = await getTopicPlayer(assignmentId, topicId);
       setData(payload);
-      setPosition(payload.learn.position || 0);
-      if (payload.sections.practice.status !== 'locked'
-        && payload.sections.learn.status === 'completed') {
-        setSection(payload.sections.simulate.status === 'locked'
-          ? 'practice' : 'simulate');
-      }
+      setSection(payload.sections.practice.status === 'completed'
+        ? 'simulate' : 'practice');
     } catch (err) {
       setError(err);
     }
   }, [assignmentId, topicId]);
 
   useEffect(() => { load(); }, [load]);
+
+  const openSimulator = useCallback(async () => {
+    const attempt = await startSimAttempt(topicId);
+    navigate(`/sim/${topicId}/${attempt.attemptId}`
+      + `?assignmentId=${assignmentId}&auto=${auto ? '1' : '0'}`);
+  }, [topicId, assignmentId, auto, navigate]);
+
+  const finishPracticeAndSimulate = useCallback(async () => {
+    setBusy(true); setNotice('Practice complete — opening your '
+      + 'assignment simulator automatically…');
+    try {
+      await completePractice(assignmentId, topicId);
+      await openSimulator();
+    } catch (err) {
+      setNotice(err.message || 'Practice is not complete yet.');
+      setBusy(false);
+    }
+  }, [assignmentId, topicId, openSimulator]);
+
+  // Auto mode: practice workspace opens by itself; once a real
+  // attempt exists the simulator opens by itself. No clicking.
+  useEffect(() => {
+    if (!auto || !data || autoActedRef.current) return;
+    const practice = data.sections.practice;
+    if (practice.status === 'completed') {
+      autoActedRef.current = true;
+      openSimulator().catch((err) => setNotice(err.message));
+    } else if (!practice.keywordPractice && practice.labs.length) {
+      autoActedRef.current = true;
+      if (practice.labs.some((lab) => lab.attempts > 0)) {
+        finishPracticeAndSimulate();
+      } else {
+        navigate(`${practice.labs[0].href}?auto=1`
+          + `&assignmentId=${assignmentId}&topicId=${topicId}`);
+      }
+    }
+    // Keyword practice: tutorial auto-starts in the workspace;
+    // onComplete below auto-opens the simulator.
+  }, [auto, data, assignmentId, topicId, navigate,
+    openSimulator, finishPracticeAndSimulate]);
 
   if (error) {
     return (
@@ -71,15 +107,6 @@ export default function TopicPlayer() {
     );
   }
 
-  const blocks = data.learn.blocks;
-  const block = blocks[Math.min(position, blocks.length - 1)];
-  const move = async (next) => {
-    const clamped = Math.max(0, Math.min(next, blocks.length - 1));
-    setPosition(clamped);
-    try {
-      await saveLearnPosition(assignmentId, topicId, clamped);
-    } catch { setNotice('Position could not be saved; check connection.'); }
-  };
   const act = async (fn, nextSection, done) => {
     setBusy(true); setNotice('');
     try {
@@ -141,7 +168,7 @@ export default function TopicPlayer() {
         })}
       </ol>
 
-      {(section === 'learn' || section === 'practice') && (
+      {section === 'practice' && (
         <div className="tw-mb-4 tw-flex tw-justify-end">
           <TutorHelp topicId={Number(topicId)}
             moduleId={data.topic.moduleId} section={section}
@@ -149,63 +176,22 @@ export default function TopicPlayer() {
         </div>
       )}
 
+      {auto && (
+        <div className="tw-mb-4 tw-flex tw-items-center tw-gap-3" role="status">
+          <span className="tw-text-sm tw-font-semibold">
+            Auto journey on — practice, then simulator, opens by itself.
+          </span>
+          <button type="button" data-stop-auto=""
+            onClick={() => setSearchParams({}, { replace: true })}
+            className="tw-rounded-full tw-bg-[#0F172A] tw-text-white tw-font-semibold tw-px-4 tw-py-2">
+            Stop auto
+          </button>
+        </div>
+      )}
       {notice && (
         <p role="status" className="tw-mb-4 tw-text-sm tw-font-semibold">
           {notice}
         </p>
-      )}
-
-      {section === 'learn' && block && (
-        <GlassCard>
-          <p className="tw-text-xs tw-font-semibold tw-text-muted">
-            Block {position + 1} of {blocks.length}
-            {data.learn.position > 0 && position === data.learn.position
-              ? ' · resumed where you stopped' : ''}
-          </p>
-          <div className="tw-h-2 tw-rounded-full tw-bg-[#EEF2FF] tw-my-3"
-            role="progressbar" aria-valuenow={position + 1}
-            aria-valuemin={1} aria-valuemax={blocks.length}
-            aria-label="Learn progress">
-            <div className="tw-h-2 tw-rounded-full tw-bg-primary"
-              style={{ width: `${((position + 1) / blocks.length) * 100}%` }} />
-          </div>
-          <h2 className="tw-font-display tw-text-xl tw-font-bold tw-mb-2">
-            {block.title}
-          </h2>
-          {block.body && block.body.split('\n\n').map((para, i) => (
-            <p key={i} className="tw-mb-3 tw-leading-relaxed">{para}</p>
-          ))}
-          {block.items.length > 0 && (
-            <ul className="tw-list-disc tw-pl-5 tw-grid tw-gap-1.5 tw-mb-3">
-              {block.items.map((item, i) => <li key={i}>{item}</li>)}
-            </ul>
-          )}
-          {data.learn.missingMaterial.length > 0 && (
-            <p className="tw-text-xs tw-text-muted tw-mb-3">
-              Not yet available for this topic (flagged for staff):{' '}
-              {data.learn.missingMaterial.join(', ')}
-            </p>
-          )}
-          <div className="tw-flex tw-flex-wrap tw-gap-2 tw-justify-between">
-            <Button variant="ghost" disabled={position === 0}
-              onClick={() => move(position - 1)}>
-              ← Previous
-            </Button>
-            {position < blocks.length - 1 ? (
-              <Button onClick={() => move(position + 1)}>Next →</Button>
-            ) : data.sections.learn.status === 'completed' ? (
-              <Button onClick={() => setSection('practice')}>
-                Go to Practice →
-              </Button>
-            ) : (
-              <Button disabled={busy}
-                onClick={() => act(completeLearn, 'practice',
-                  'Learn complete — Practice is open.')}>
-                Finish Learn ✓
-              </Button>
-            )}
-          </div>
-        </GlassCard>
       )}
 
       {section === 'practice' && (
@@ -218,11 +204,25 @@ export default function TopicPlayer() {
             complete. Completion is checked against your recorded
             attempt on the server.
           </p>
+          {!data.sections.practice.keywordPractice && (
+            <details open={auto} className="tw-mb-5 tw-rounded-xl tw-border tw-border-solid tw-border-outlineVariant tw-p-4">
+              <summary className="tw-font-semibold tw-cursor-pointer">
+                Guided practice tutorial
+              </summary>
+              <ol className="tw-list-decimal tw-pl-5 tw-mt-2 tw-grid tw-gap-1.5 tw-text-muted">
+                <li>Read the client brief in the practice workspace.</li>
+                <li>Do the hands-on task for {data.topic.title}.</li>
+                <li>Submit it — your attempt is scored on the server.</li>
+                <li>The assignment simulator then opens automatically.</li>
+              </ol>
+            </details>
+          )}
           {data.sections.practice.keywordPractice && (
             <div className="tw-mb-5">
               <KeywordPractice assignmentId={assignmentId}
                 topicId={topicId}
-                onComplete={() => load()} />
+                onComplete={() => (auto
+                  ? finishPracticeAndSimulate() : load())} />
             </div>
           )}
           <div className="tw-grid tw-gap-3">
@@ -237,7 +237,9 @@ export default function TopicPlayer() {
                       ? ` · best ${Math.round(lab.bestScore)}%` : ''}
                   </p>
                 </div>
-                <Button to={lab.href}>
+                <Button to={auto
+                  ? `${lab.href}?auto=1&assignmentId=${assignmentId}&topicId=${topicId}`
+                  : lab.href}>
                   {lab.attempts ? 'Practice again' : 'Open practice'}
                 </Button>
               </div>
@@ -251,8 +253,9 @@ export default function TopicPlayer() {
           </div>
           {data.sections.practice.status !== 'completed' && (
             <Button className="tw-mt-4" disabled={busy}
-              onClick={() => act(completePractice, 'simulate',
-                'Practice complete — Simulate is open.')}>
+              onClick={() => (auto ? finishPracticeAndSimulate()
+                : act(completePractice, 'simulate',
+                  'Practice complete — Simulate is open.'))}>
               Mark Practice complete
             </Button>
           )}
@@ -271,10 +274,8 @@ export default function TopicPlayer() {
           {data.sections.simulate.fullScreen ? (
             <Button disabled={busy} onClick={async () => {
               setBusy(true);
-              try {
-                const attempt = await startSimAttempt(topicId);
-                navigate(`/sim/${topicId}/${attempt.attemptId}`);
-              } catch (err) { setNotice(err.message); }
+              try { await openSimulator(); }
+              catch (err) { setNotice(err.message); }
               setBusy(false);
             }}>
               Start full-screen simulation →

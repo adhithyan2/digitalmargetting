@@ -71,7 +71,7 @@ function JourneyCard({ assignment }) {
         </Chip>
       </div>
       <div>
-        <Button to={`/assignments/${assignment.id}/map`}
+        <Button to={`/assignments/${assignment.id}/map?auto=${complete ? '0' : '1'}`}
           aria-label={`${complete ? 'View map for' : 'Continue'} ${assignment.title}`}>
           {complete ? 'View map' : 'Continue'}
           <i className="bi bi-arrow-right" aria-hidden="true" />

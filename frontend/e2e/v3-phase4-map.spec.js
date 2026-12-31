@@ -9,8 +9,10 @@ const DEMO_DIR = process.env.DEMO_DIR
 
 async function openMap(page) {
   await loginAsStudent(page);
-  await page.getByRole('link', { name: /^Continue / }).first().click();
-  await expect(page).toHaveURL(/\/assignments\/\d+\/map$/);
+  const href = await page.getByRole('link', { name: /^Continue / })
+    .first().getAttribute('href');
+  await page.goto(href.replace('auto=1', 'auto=0'));
+  await expect(page).toHaveURL(/\/assignments\/\d+\/map\?auto=0$/);
   await expect(page.locator('[data-module-node]')).toHaveCount(18);
 }
 

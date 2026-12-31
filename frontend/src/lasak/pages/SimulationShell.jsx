@@ -1,7 +1,7 @@
 import React, {
   useCallback, useEffect, useMemo, useRef, useState,
 } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { SIMULATOR_REGISTRY } from '../components/simulator/registry';
 import ResultView from '../components/simulator/ResultView';
 import {
@@ -26,6 +26,10 @@ const REQUIRED = [
 export default function SimulationShell() {
   const { topicId, attemptId } = useParams();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const auto = searchParams.get('auto') === '1';
+  const assignmentId = searchParams.get('assignmentId');
+  const autoReturnedRef = useRef(false);
   const [data, setData] = useState(null);
   const [draft, setDraft] = useState({});
   const [error, setError] = useState(null);
@@ -50,6 +54,20 @@ export default function SimulationShell() {
   }, [topicId, attemptId]);
 
   useEffect(() => { load(); }, [load]);
+
+  // Automated journey: pass -> result shows ~2s -> world map
+  // animates to the next level -> next practice opens by itself.
+  // Fail / pending review stays here for retry/review.
+  useEffect(() => {
+    if (!auto || !assignmentId || autoReturnedRef.current) return undefined;
+    if (data?.status !== 'submitted'
+      || data?.result?.outcome !== 'completed') return undefined;
+    const timer = setTimeout(() => {
+      autoReturnedRef.current = true;
+      navigate(`/assignments/${assignmentId}/map?auto=1`);
+    }, 2000);
+    return () => clearTimeout(timer);
+  }, [auto, assignmentId, data, navigate]);
 
   const autosave = useCallback((next) => {
     if (submitted) return;
@@ -169,6 +187,14 @@ export default function SimulationShell() {
             : saveState === 'saving' ? 'Saving…'
               : saveState === 'error' ? 'Save failed' : 'Autosaved ✓'}
         </span>
+        {auto && (
+          <button type="button" data-stop-auto=""
+            onClick={() => setSearchParams(
+              assignmentId ? { assignmentId } : {}, { replace: true })}
+            className="tw-rounded-lg tw-bg-[#0F172A] tw-text-white tw-font-semibold tw-px-3 tw-py-1.5">
+            Stop auto
+          </button>
+        )}
         <button type="button" onClick={() => setConfirm('exit')}
           className="tw-ml-auto tw-rounded-lg tw-border tw-border-border tw-px-3 tw-py-1.5">
           Exit Simulation

@@ -144,9 +144,9 @@ def player_payload(student, assignment, topic):
         'learn': {'status': 'completed' if rank >= 3 else 'open'},
         'practice': {
             'status': ('completed' if rank >= 4 else
-                       'open' if rank >= 3 else 'locked'),
-            'lockedReason': None if rank >= 3 else
-            'Finish Learn first to open Practice.',
+                       'open' if rank >= 1 else 'locked'),
+            'lockedReason': None if rank >= 1 else
+            'Complete the previous topic first.',
             'labs': labs,
             'keywordPractice': topic.module.number == 3
             and 'keyword' in topic.title.lower(),
