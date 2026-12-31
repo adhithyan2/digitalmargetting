@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import AppShell from '../components/AppShell';
 import PracticeBrandCard from '../components/PracticeBrandCard';
+import TutorialOverlay from '../components/TutorialOverlay';
 import {
   Button, Chip, ErrorState, Field, GlassCard, LoadingSkeleton, Notice,
   ProgressBar, Select, SimulatedDataBadge, StatusChip, TextArea, TextInput,
@@ -617,6 +618,8 @@ export default function TopicLab() {
   const [result, setResult] = useState(null);
   const [notice, setNotice] = useState(null);
   const [difficulty, setDifficulty] = useState('intermediate');
+  const [tutorialStep, setTutorialStep] = useState(0);
+  const [tutorialDone, setTutorialDone] = useState(false);
   const debounceRef = useRef(null);
   const startedAtRef = useRef(new Date().toISOString());
 
@@ -667,6 +670,45 @@ export default function TopicLab() {
     const schema = state.lab?.inputsSchema || [];
     return schema.filter((inp) => isFilled(inputs[inp.id])).length;
   }, [state.lab, inputs]);
+
+  // Generic avatar tutorial (owner): in auto mode the student's
+  // avatar teaches every lab step in a speech bubble - "click
+  // here / type this" - spotlighting each input, then submit.
+  const tutorialSteps = useMemo(() => {
+    const schema = state.lab?.inputsSchema || [];
+    const verb = (inp) => {
+      if (inp.type === 'text' || inp.type === 'textarea') return `Type here: ${inp.label}.${inp.placeholder ? ` For example: ${inp.placeholder}` : ''}`;
+      if (inp.type === 'number') return `Type a number here: ${inp.label}.`;
+      if (inp.type === 'allocation') return `Drag the sliders here: ${inp.label}. Make the total 100%.`;
+      if (inp.type === 'ordering') return `Use the up/down arrows here to put these in order: ${inp.label}.`;
+      if (inp.type === 'mapping') return `Click each dropdown here and choose: ${inp.label}.`;
+      return `Click here and choose: ${inp.label}.`;
+    };
+    return [
+      ...schema.map((inp) => ({
+        id: `lab-${inp.id}`, targetId: `lab-input-${inp.id}`,
+        instruction: verb(inp), inputId: inp.id, inputType: inp.type,
+        rowCount: (inp.rows || []).length,
+        hints: [inp.hint || 'Use the client brief above - there is no single perfect answer, just your best decision.'],
+      })),
+      { id: 'lab-submit', targetId: 'lab-submit',
+        instruction: 'Great work! Now click "Submit & score lab" here. Then your assignment simulator opens automatically.',
+        inputId: null, hints: ['Submitting scores your practice on the server.'] },
+    ];
+  }, [state.lab]);
+
+  const validateTutorial = (step) => {
+    if (!step) return { ok: false };
+    if (step.inputId == null) return { ok: Boolean(result) };
+    const val = inputs[step.inputId];
+    const ok = step.inputType === 'mapping'
+      ? Object.values(val || {}).filter(Boolean).length >= (step.rowCount || 1)
+      : step.inputType === 'allocation'
+        ? Math.abs(Object.values(val || {}).reduce((a, b) => a + (Number(b) || 0), 0) - 100) <= 1
+        : isFilled(val);
+    return { ok, attempted: !ok,
+      message: ok ? '' : 'Fill this highlighted part first, then I will take you to the next step.' };
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -877,13 +919,14 @@ export default function TopicLab() {
             <form onSubmit={handleSubmit} className="tw-grid tw-gap-5">
               <h2 className="tw-font-display tw-text-xl tw-font-bold">Your Work</h2>
               {schema.map((inp) => (
+                <div key={inp.id} data-tutorial-id={`lab-input-${inp.id}`}>
                 <LabInputControl
-                  key={inp.id}
                   input={inp}
                   value={inputs[inp.id]}
                   disabled={submitting}
                   onChange={(next) => setInputs((prev) => ({ ...prev, [inp.id]: next }))}
                 />
+                </div>
               ))}
               <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-3 tw-pt-2">
                 <label className="tw-text-sm tw-font-semibold">Difficulty
@@ -901,10 +944,12 @@ export default function TopicLab() {
                     setNotice({ tone: 'success', message: 'Progress saved — resume anytime.' });
                   } catch (err) { setNotice({ tone: 'error', message: err?.message || 'Could not save draft.' }); }
                 }}>Save progress</Button>
+                <span data-tutorial-id="lab-submit" className="tw-inline-flex">
                 <Button type="submit" disabled={submitting}>
                   <i className={`bi ${submitting ? 'bi-arrow-repeat tw-animate-spin' : 'bi-send-check'}`} aria-hidden="true" />
                   {submitting ? 'Scoring…' : result ? 'Resubmit to improve score' : 'Submit & score lab'}
                 </Button>
+                </span>
                 <span className="tw-text-xs tw-text-muted">
                   Pass mark: {lab.passingScore}% · XP awards improvement delta only (max {lab.xpReward} XP)
                 </span>
@@ -1053,6 +1098,18 @@ export default function TopicLab() {
           </GlassCard>
         </aside>
       </div>
+      {auto && !tutorialDone && tutorialSteps.length > 0 && (
+        <TutorialOverlay
+          steps={tutorialSteps}
+          stepIndex={Math.min(tutorialStep, tutorialSteps.length - 1)}
+          validate={validateTutorial}
+          onAdvance={(i) => {
+            if (i + 1 >= tutorialSteps.length) setTutorialDone(true);
+            else setTutorialStep(i + 1);
+          }}
+          onSkip={() => setTutorialDone(true)}
+        />
+      )}
     </AppShell>
   );
 }

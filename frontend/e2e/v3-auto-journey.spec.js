@@ -46,3 +46,20 @@ test('avatar: edit in profile, live preview saves', async ({ page }, testInfo) =
     ? '52-avatar-editor-mobile.png' : '52-avatar-editor.png';
   await page.screenshot({ path: `${DEMO_DIR}/${name}` });
 });
+
+test('auto practice: avatar tutorial bubble teaches step 1', async ({ page }, testInfo) => {
+  await loginAsStudent(page);
+  await page.getByRole('link', { name: /^Continue / }).first().click();
+  await expect(page).toHaveURL(/\/labs\//, { timeout: 20000 });
+  const bubble = page.locator('[data-avatar-tutorial]');
+  await expect(bubble).toBeVisible({ timeout: 10000 });
+  await expect(bubble).toContainText('Your avatar guide');
+  await expect(bubble).toContainText('Step 1 of');
+  await expect(bubble).toContainText(/Click|Type|Drag|Use the/);
+  const name = testInfo.project.name.includes('mobile')
+    ? '53-avatar-tutorial-mobile.png' : '53-avatar-tutorial.png';
+  await page.screenshot({ path: `${DEMO_DIR}/${name}` });
+  // Skip works and never traps the student.
+  await bubble.getByRole('button', { name: 'Skip Tutorial' }).click();
+  await expect(bubble).toBeHidden();
+});
